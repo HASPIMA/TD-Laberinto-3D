@@ -26,8 +26,8 @@
 
 const char* MQTT_BROKER = "broker.emqx.io";      // EMQX: 10/10 conexiones; hivemq.com fallaba 4 de 10 (2026-12-06)
 const int   MQTT_PORT   = 1883;
-const char* MQTT_TOPIC  = "esp32c3/joystick_01/data";          // joystick de la compañera (ADC 0-4095): ÚNICO tema que se escucha
-const char* TEMA_WEB    = "tecdigital/g7/laberinto/control";   // página web (WASD): x, y de -1 a 1
+const char* MQTT_TOPIC  = "esp32c3/joystick_01/data";          // stick del control (ADC 0-4095): se escucha
+const char* TEMA_WEB    = "tecdigital/g7/laberinto/control";   // página web del celular: x, y de -1 a 1 (también se escucha)
 
 const int PIN_S1 = 0;               // servo S1 (marco); en la PCB será GPIO5
 const int PIN_S2 = 1;               // servo S2 (laberinto); en la PCB será GPIO6
@@ -36,7 +36,12 @@ const bool JOY_LOCAL = false;
 // PRUEBA: secuencia automática de posiciones (ignora joystick y broker mientras esté en true)
 const bool SECUENCIA = false;
 const bool SERVOS_SUELTOS = true;   // servos sin atornillar: recorrido ±85° y 300°/s (poner false al montarlos en el cardán: ±12°)
-const int JOY_X = 3, JOY_Y = 4;
+const int JOY_X = 2, JOY_Y = 4;        // stick: X en GPIO2, Y en GPIO4 (el GPIO3 de esta placa lee 4095 fijo: dañado o mal soldado)
+// Stick conectado a esta misma ESP que PUBLICA en el broker (como el control de la compañera, x/y crudos 0-4095).
+// Los servos NO usan el stick directo: se mueven con lo que vuelve del broker (prueba de ida y vuelta).
+const bool PUBLICAR_STICK = false;   // el stick va en la ESP del control (otra placa)
+const int JOY_SW = 10;                // botón del stick (a GND al presionar)
+uint32_t nPublicados = 0, nFallidos = 0;
 int joyLocalCentro[2] = {2048, 2048};   // se mide al encender (no tocar la palanca al prender)
 const int PIN_META = 21;           // sensor de la meta (S del módulo); en la PCB será GPIO10
 const int PIN_LED = 8;             // LED azul de la SuperMini: se enciende con LOW
@@ -50,7 +55,9 @@ float velocidad = 90;               // °/s
 float centro[2] = {90, 90};         // centro mecánico de S1, S2
 float actual[2] = {0, 0}, destino[2] = {0, 0};
 const int PINES[2] = {PIN_S1, PIN_S2};
-int joyCentro[2] = {3260, 3310};    // centro medido del joystick de la compañera (a 5 V); con 3V3 sería ~2048. "cal" lo reajusta
+int joyCentro[2] = {1882, 1938};    // centro del stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310. "cal" lo reajusta
+// El botón del stick marca presionado siempre (cable a revisar): mientras tanto se ignora, si no centraría todo el tiempo.
+const bool IGNORAR_BOTON_STICK = true;
 bool invertir[2] = {false, false};  // x, y
 bool desdeWeb = false;              // el último dato vino de la página (valores -1..1)
 float webX = 0, webY = 0;
@@ -145,6 +152,7 @@ void alRecibir(char* tema, byte* datos, unsigned int largo) {
     ultimoX = doc["x"]; ultimoY = doc["y"];
   }
   ultimoSw = doc["sw"] | 1;
+  if (!desdeWeb && IGNORAR_BOTON_STICK) ultimoSw = 1;
   ultimoDato = millis();
   nDatos++;
   aplicarJoystick();
@@ -163,8 +171,9 @@ void conectar() {
   String id = "Laberinto-G7-" + String((uint32_t)ESP.getEfuseMac(), HEX) + "-" + String(random(1000, 9999));
   Serial.printf("MQTT: conectando a %s... ", MQTT_BROKER);
   if (mqtt.connect(id.c_str())) {
-    mqtt.subscribe(MQTT_TOPIC);        // SOLO el joystick de la compañera (x, y crudos 0-4095); la página web no se escucha
-    Serial.printf("conectado, escuchando solo %s\n", MQTT_TOPIC);
+    mqtt.subscribe(MQTT_TOPIC);        // stick del control (x, y crudos 0-4095)
+    mqtt.subscribe(TEMA_WEB);          // página web del celular (x, y de -1 a 1; solo publica mientras se toca)
+    Serial.printf("conectado, escuchando %s y %s\n", MQTT_TOPIC, TEMA_WEB);
   } else {
     Serial.printf("falló (rc=%d)\n", mqtt.state());
   }
@@ -239,6 +248,15 @@ void setup() {
     for (int e = 0; e < 2; e++) if (joyLocalCentro[e] < 1000 || joyLocalCentro[e] > 3100) joyLocalCentro[e] = 2048;   // centro absurdo: usar el teórico
     Serial.printf("Joystick local en GPIO%d/%d, centro %d/%d\n", JOY_X, JOY_Y, joyLocalCentro[0], joyLocalCentro[1]);
   }
+  if (PUBLICAR_STICK) {                                     // centro del stick propio (no tocar la palanca al encender)
+    pinMode(JOY_SW, INPUT_PULLUP);
+    long sx = 0, sy = 0;
+    for (int k = 0; k < 32; k++) { sx += analogRead(JOY_X); sy += analogRead(JOY_Y); delay(2); }
+    int cx = sx / 32, cy = sy / 32;
+    joyCentro[0] = (cx > 1000 && cx < 3100) ? cx : 2048;
+    joyCentro[1] = (cy > 1000 && cy < 3100) ? cy : 2048;
+    Serial.printf("Stick en GPIO%d/%d (botón GPIO%d), centro %d/%d -> publica en %s\n", JOY_X, JOY_Y, JOY_SW, joyCentro[0], joyCentro[1], MQTT_TOPIC);
+  }
   pinMode(PIN_META, INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, HIGH);      // apagado
@@ -287,6 +305,21 @@ void secuencia() {
   ultimoDato = millis();                                        // que no lo centre por "sin datos"
 }
 
+// Publica el stick propio cada 100 ms (10 por segundo), con el mismo formato que el control de la compañera.
+void publicarStick() {
+  static uint32_t t = 0;
+  if (!mqtt.connected() || millis() - t < 100) return;
+  t = millis();
+  int rx = 0, ry = 0;
+  for (int k = 0; k < 4; k++) { rx += analogRead(JOY_X); ry += analogRead(JOY_Y); }
+  rx /= 4; ry /= 4;
+  int b = digitalRead(JOY_SW);
+  char msg[48];
+  snprintf(msg, sizeof msg, "{\"x\":%d,\"y\":%d,\"sw\":%d}", rx, ry, b);
+  if (mqtt.publish(MQTT_TOPIC, msg)) nPublicados++; else nFallidos++;
+  if ((nPublicados + nFallidos) % 10 == 1) Serial.printf("[%5lu.%03lu] TX %s  (publicados %lu, fallidos %lu)\n", millis() / 1000, millis() % 1000, msg, nPublicados, nFallidos);
+}
+
 void loop() {
   static bool wifiAntes = false;
   bool wifiAhora = WiFi.status() == WL_CONNECTED;
@@ -303,6 +336,7 @@ void loop() {
   if (ahora - ultimoDato > SIN_DATOS_MS) destino[0] = destino[1] = 0;   // sin control: al centro
   if (JOY_LOCAL && ahora - tPrev >= 20) leerJoyLocal();
   if (SECUENCIA) secuencia();
+  if (PUBLICAR_STICK) publicarStick();
   if (ahora - tPrev >= 20) { mover((ahora - tPrev) / 1000.0); tPrev = ahora; }
   if (ahora - tInforme >= 2000) {                                       // informe cada 2 s
     tInforme = ahora;

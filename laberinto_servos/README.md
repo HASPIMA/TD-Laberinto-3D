@@ -1,27 +1,32 @@
-# Laberinto con servos (receptor)
+# Laberinto con servos
 
-ESP32-C3 SuperMini que inclina el laberinto con dos servos SG90 sobre un cardán, controlada por MQTT.
+Dos placas que se hablan por MQTT:
+
+- **Control** (`control_stick/`, ESP32-S3 + stick): lee el stick y publica su posición.
+- **Laberinto** (`laberinto_mqtt/`, ESP32-C3 SuperMini + 2 servos SG90 en cardán + sensor de meta): recibe y mueve los servos.
 
 ## Conexión
 
 | | |
 |---|---|
 | Broker | `broker.emqx.io`, puerto 1883 (navegador: `wss://broker.emqx.io:8084/mqtt`) |
-| Tema que escucha la ESP | `esp32c3/joystick_01/data` — `{"x":0-4095,"y":0-4095,"sw":0|1}` (el joystick de `recibir_joystick`) |
+| Tema del stick (lo publica el control, lo escucha el laberinto) | `esp32c3/joystick_01/data` — `{"x":0-4095,"y":0-4095,"sw":0|1}`, 10 por segundo |
 | Tema que publica la ESP | `tecdigital/g7/laberinto/estado` — `{"estado":"meta"}` al llegar a la meta, `{"estado":"jugando"}` al reiniciar |
-| Tema de la página web | `tecdigital/g7/laberinto/control` — `{"x":-1..1,"y":-1..1,"sw":0|1}` (hoy la ESP no lo escucha) |
+| Tema de la página web (también lo escucha el laberinto) | `tecdigital/g7/laberinto/control` — `{"x":-1..1,"y":-1..1,"sw":0|1}` |
 
-Pines (protoboard): servo S1 = GPIO0, servo S2 = GPIO1, sensor de meta = GPIO21 (0 = detecta), LED interno = GPIO8.
+Pines del laberinto (protoboard): servo S1 = GPIO0, servo S2 = GPIO1, sensor de meta = GPIO21 (0 = detecta), LED interno = GPIO8.
+Pines del control (ESP32-S3): stick X = GPIO2, Y = GPIO4, botón = GPIO8; el stick se alimenta a 3V3.
 En la PCB final: servos GPIO5/GPIO6, sensor GPIO10.
 
 ## Carpetas
 
-- `laberinto_mqtt/`: firmware principal. Opciones al inicio del archivo: `SERVOS_SUELTOS` (±85° para pruebas; `false` = ±12° montado en el cardán), `USAR_META`, `JOY_LOCAL`, `SECUENCIA`.
+- `laberinto_mqtt/`: firmware del laberinto. Opciones al inicio del archivo: `SERVOS_SUELTOS` (±85° para pruebas; `false` = ±12° montado en el cardán), `USAR_META`, `IGNORAR_BOTON_STICK`, `JOY_LOCAL`, `SECUENCIA`. El centro del stick está en `joyCentro`.
+- `control_stick/`: firmware del control (ESP32-S3): publica el stick 10 veces por segundo. Se sube con `./subir.sh` (usa el mismo `.env` de `laberinto_mqtt/`).
 - `control_movil/`: control web para celular (palanca, botón y pantalla de victoria con música).
 - `control_web/`: control web para computador (WASD) o por cable USB (Web Serial).
 - `cardan_test/`: prueba de los servos por serial.
 - `wifi_ping/`, `escuchar_broker/`: pruebas de conexión Wi-Fi y MQTT.
-- `herramientas/`: escuchar el broker, simular el joystick, ver el serial.
+- `herramientas/`: escuchar y publicar en el broker (`escuchar_mqtt.py`, `publicar.py`), simular el joystick, ver el serial del laberinto (`ver_serial.sh`) o del control (`ver_control.sh`).
 
 ## Subir el firmware
 
