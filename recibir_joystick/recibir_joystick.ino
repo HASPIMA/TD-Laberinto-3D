@@ -9,9 +9,9 @@ const char* MQTT_BROKER   = "broker.hivemq.com";
 const int   MQTT_PORT     = 1883;
 const char* MQTT_TOPIC    = "esp32c3/joystick_01/data";
 
-const int PIN_VRX = 0; 
-const int PIN_VRY = 1; 
-const int PIN_SW  = 2; 
+const int PIN_VRX = 2;
+const int PIN_VRY = 4;
+const int PIN_SW = 8;
 
 struct JoystickData {
   int x;
