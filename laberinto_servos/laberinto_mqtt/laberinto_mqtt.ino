@@ -35,8 +35,8 @@ const int PIN_S2 = 1;               // servo S2 (laberinto); en la PCB será GPI
 const bool JOY_LOCAL = false;
 // PRUEBA: secuencia automática de posiciones (ignora joystick y broker mientras esté en true)
 const bool SECUENCIA = false;
-const bool SERVOS_SUELTOS = true;   // servos sin atornillar: recorrido ±85° y 300°/s (poner false al montarlos en el cardán: ±12°)
-const int JOY_X = 2, JOY_Y = 4;        // stick: X en GPIO2, Y en GPIO4 (el GPIO3 de esta placa lee 4095 fijo: dañado o mal soldado)
+const bool SERVOS_SUELTOS = true; // servos sin atornillar: recorrido ±85° (poner false al montarlos en el cardán: ±12°)
+const int JOY_X = 2, JOY_Y = 4;   // stick: X en GPIO2, Y en GPIO4 (el GPIO3 de esta placa lee 4095 fijo: dañado o mal soldado)
 // Stick conectado a esta misma ESP que PUBLICA en el broker (como el control de la compañera, x/y crudos 0-4095).
 // Los servos NO usan el stick directo: se mueven con lo que vuelve del broker (prueba de ida y vuelta).
 const bool PUBLICAR_STICK = false;   // el stick va en la ESP del control (otra placa)
@@ -50,12 +50,20 @@ const int FREQ = 50, RES = 14;
 const int ZONA_MUERTA = 150;        // cuentas del ADC alrededor del centro que no mueven nada
 const uint32_t SIN_DATOS_MS = 1500;
 
-float limite = 12;                  // ° máximos de inclinación (el cardán choca más allá de 12)
-float velocidad = 90;               // °/s
+float limite = 12;             // ° máximos de inclinación (el cardán choca más allá de 12)
+const float LIMITE_S1 = 24;    // S1 (marco) nunca pasa de ±25° respecto a su centro, sea cual sea "limite"
+float velocidad = 60;          // °/s máximos
+float aceleracion = 200;       // °/s² : arranca y frena de a poco en vez de saltar a la velocidad máxima
+float vel[2] = { 0, 0 };       // velocidad actual de cada servo (°/s)
 float centro[2] = { 94, 90 };  // centro mecánico de S1, S2 (S1 +4° para nivelar el marco; "tx" lo reajusta)
-float actual[2] = {0, 0}, destino[2] = {0, 0};
-const int PINES[2] = {PIN_S1, PIN_S2};
-int joyCentro[2] = {1882, 1938};    // centro del stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310. "cal" lo reajusta
+float actual[2] = { 0, 0 }, destino[2] = { 0, 0 };
+const int PINES[2] = { PIN_S1, PIN_S2 };
+
+// ° máximos de cada servo
+float limiteDe(int servo) {
+  return servo == 0 ? min(limite, LIMITE_S1) : limite;
+}
+int joyCentro[2] = { 1882, 1938 };  // centro del stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310. "cal" lo reajusta
 // El botón del stick marca presionado siempre (cable a revisar): mientras tanto se ignora, si no centraría todo el tiempo.
 const bool IGNORAR_BOTON_STICK = true;
 bool invertir[2] = {false, false};  // x, y
@@ -79,24 +87,44 @@ uint32_t duty(float ang) {
   return (uint32_t)(us * ((1 << RES) - 1) / 20000);
 }
 
-void mover(float dt) {
-  float paso = velocidad * dt;
+// Movimiento suave: la velocidad sube y baja con aceleración limitada (perfil trapezoidal),
+// y al acercarse al destino frena a tiempo para llegar sin golpe ni rebote.
+void mover(float dt)
+{
   for (int i = 0; i < 2; i++) {
     if (isnan(destino[i])) destino[i] = 0;
-    if (isnan(actual[i])) actual[i] = 0;
-    actual[i] += constrain(destino[i] - actual[i], -paso, paso);
+    if (isnan(actual[i]) || isnan(vel[i]))
+      actual[i] = vel[i] = 0;
+    destino[i] = constrain(destino[i], -limiteDe(i), limiteDe(i)); // también frena la secuencia de prueba (±85)
+    float err = destino[i] - actual[i];
+    float vDeseada = min(velocidad, sqrtf(2 * aceleracion * fabsf(err))); // la que permite frenar justo en el destino
+    if (err < 0)
+      vDeseada = -vDeseada;
+    float dv = aceleracion * dt;
+    vel[i] += constrain(vDeseada - vel[i], -dv, dv);
+    float paso = vel[i] * dt;
+    if ((err > 0 && paso >= err) || (err < 0 && paso <= err))
+    { // llegaría o se pasaría: queda justo en el destino
+      actual[i] = destino[i];
+      vel[i] = 0;
+    }
+    else
+    {
+      actual[i] += paso;
+    }
     ledcWrite(PINES[i], duty(centro[i] + actual[i]));
   }
 }
 
 // Lectura del ADC (0-4095) -> inclinación en grados, con zona muerta y centro calibrado.
-float aInclinacion(int raw, int eje) {
+float aInclinacion(int raw, int eje, float lim)
+{
   int d = raw - joyCentro[eje];
   if (abs(d) < ZONA_MUERTA) return 0;
   float rango = d > 0 ? 4095 - joyCentro[eje] - ZONA_MUERTA : joyCentro[eje] - ZONA_MUERTA;
   float f = (d > 0 ? d - ZONA_MUERTA : d + ZONA_MUERTA) / max(rango, 1.0f);
   f = constrain(f, -1.0f, 1.0f);
-  return (invertir[eje] ? -f : f) * limite;
+  return (invertir[eje] ? -f : f) * lim;
 }
 
 void aplicarJoystick() {
@@ -106,8 +134,8 @@ void aplicarJoystick() {
     destino[1] = (invertir[0] ? -webX : webX) * limite;
     return;
   }
-  destino[0] = aInclinacion(ultimoY, 1);                        // Y del joystick -> S1 (marco)
-  destino[1] = aInclinacion(ultimoX, 0);                        // X del joystick -> S2 (laberinto)
+  destino[0] = aInclinacion(ultimoY, 1, limiteDe(0)); // Y del joystick -> S1 (marco)
+  destino[1] = aInclinacion(ultimoX, 0, limiteDe(1)); // X del joystick -> S2 (laberinto)
 }
 
 // ---------- meta ----------
