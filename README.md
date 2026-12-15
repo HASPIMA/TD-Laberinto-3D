@@ -2,10 +2,15 @@
 
 Un laberinto que se inclina con un joystick. Son dos placas ESP32 que se hablan por MQTT:
 
-```
-joystick_controller (ESP32-S3)                         maze_board (ESP32-C3)
-  lee el stick                ──MQTT──►  broker  ──►     mueve los servos del cardán
-                                       broker.emqx.io      y vigila la meta
+```mermaid
+flowchart LR
+  control["joystick_controller<br/>ESP32-S3<br/>lee el stick"]
+  broker(["broker.emqx.io<br/>MQTT"])
+  maze["maze_board<br/>ESP32-C3<br/>mueve los servos del cardán<br/>y vigila la meta"]
+
+  control -- "esp32s3/joystick_01/data<br/>{x, y, sw} cada 200 ms" --> broker
+  broker -- "esp32s3/joystick_01/data" --> maze
+  maze -- "tecdigital/g7/laberinto/estado<br/>{estado: meta o jugando}" --> broker
 ```
 
 ## Subproyectos
