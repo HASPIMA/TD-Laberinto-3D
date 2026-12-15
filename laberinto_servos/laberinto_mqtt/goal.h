@@ -1,0 +1,20 @@
+#pragma once
+#include <Arduino.h>
+
+// Sensor de la meta: cuando la canica se queda GOAL_HOLD_MS frente a él, se gana la
+// partida (LED encendido, servos al centro, {"estado":"meta"} por MQTT).
+// El botón del stick o "r" por serial empiezan otra.
+
+extern bool won;              // ya llegó a la meta
+extern int goalActiveLevel;   // valor del sensor cuando detecta la canica ("im" lo invierte)
+
+void goalBegin();
+
+// Lee el sensor; llamar en cada vuelta del loop.
+void goalUpdate();
+
+// Vuelve a leer el sensor desde cero (después de invertir goalActiveLevel).
+void goalResetReading();
+
+// Nueva partida: apaga el LED y publica {"estado":"jugando"}.
+void newGame();

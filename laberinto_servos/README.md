@@ -22,9 +22,9 @@ En la PCB final: servos GPIO5/GPIO6, sensor GPIO10.
 | | S1 (marco, joystick Y) | S2 (laberinto, joystick X) |
 |---|---|---|
 | Centro | 94° (90 + 4 para nivelar el marco) | 90° |
-| Tope de inclinación | ±24° (`LIMITE_S1`) → 70°–118° | ±30° (`LIMITE_S2`) → 60°–120° |
+| Tope de inclinación | ±24° (`S1_LIMIT`) → 70°–118° | ±30° (`S2_LIMIT`) → 60°–120° |
 
-- Cada servo usa el menor entre su tope y el límite general (`limite`: 12° montado en el cardán). Con el stick a fondo se llega justo al tope, y `mover()` recorta cualquier otro destino (también la `SECUENCIA` de prueba).
+- Cada servo usa el menor entre su tope y el límite general (`tiltLimit`: 12° montado en el cardán). Con el stick a fondo se llega justo al tope, y `servosUpdate()` recorta cualquier otro destino (también la `TEST_SEQUENCE` de prueba).
 - El movimiento es suave: velocidad máxima de 60°/s y aceleración de 200°/s², así que arranca y frena de a poco en vez de saltar entre los datos del stick (llegan cada 200 ms).
 
 Comandos por el monitor serial (115200) para ajustar sin volver a subir el firmware:
@@ -42,8 +42,10 @@ Comandos por el monitor serial (115200) para ajustar sin volver a subir el firmw
 
 ## Carpetas
 
-- `laberinto_mqtt/`: firmware del laberinto. Opciones al inicio del archivo: `SERVOS_SUELTOS` (`true` = recorrido amplio para pruebas, recortado por los topes de S1 y S2; `false` = ±12° montado en el cardán), `USAR_META`, `IGNORAR_BOTON_STICK`, `JOY_LOCAL`, `SECUENCIA`. El centro del stick está en `joyCentro`.
-- `../recibir_joystick/`: firmware del control (ESP32-S3): lee el stick y lo publica en el broker.
+- `laberinto_mqtt/`: firmware del laberinto, separado por módulos:
+  - `config.h`: pines, tema MQTT, topes de S1/S2 e interruptores: `LOOSE_SERVOS` (`true` = recorrido amplio para pruebas, recortado por los topes de S1 y S2; `false` = ±12° montado en el cardán), `USE_GOAL`, `IGNORE_STICK_BUTTON`, y las pruebas `LOCAL_JOYSTICK`, `TEST_SEQUENCE`, `PUBLISH_STICK`.
+  - `servos`: movimiento suave y topes. `joystick`: lectura del stick → inclinación (el centro del stick está en `joyCenter`). `goal`: sensor de la meta y partidas. `network`: Wi-Fi y MQTT. `console`: comandos por serial. `test_modes`: modos de prueba.
+- `../recibir_joystick/`: firmware del control (ESP32-S3): lee el stick y lo publica en el broker. `config.h` (pines, broker, tiempos), `joystick` (tarea que lee el stick) y `network` (tarea de Wi-Fi y MQTT).
 
 ## Subir el firmware
 
