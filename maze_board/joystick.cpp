@@ -4,7 +4,7 @@
 #include "goal.h"
 
 int joyCenter[2] = { 1882, 1938 };  // stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310
-bool invertAxis[2] = { false, false };
+bool invertAxis[2] = { false, true };
 int lastX = 2048, lastY = 2048, lastSw = 1;
 uint32_t lastDataMs = 0, dataCount = 0;
 

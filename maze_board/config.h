@@ -12,8 +12,8 @@ constexpr uint32_t NO_DATA_MS = 1500;                                   // sin d
 constexpr int PIN_S1 = 0;  // servo S1 (marco); en la PCB será GPIO5
 constexpr int PIN_S2 = 1;  // servo S2 (laberinto); en la PCB será GPIO6
 constexpr int SERVO_FREQ = 50, SERVO_RES = 14;
-constexpr float S1_LIMIT = 24;       // S1 (marco) nunca pasa de ±24° respecto a su centro, sea cual sea "tiltLimit"
-constexpr float S2_LIMIT = 30;       // S2 (laberinto) nunca pasa de ±30° respecto a su centro
+constexpr float S1_LIMIT = 20;       // S1 (marco) nunca pasa de ±24° respecto a su centro, sea cual sea "tiltLimit"
+constexpr float S2_LIMIT = 20;       // S2 (laberinto) nunca pasa de ±30° respecto a su centro
 constexpr bool LOOSE_SERVOS = true;  // servos sin atornillar: recorrido ±85° (poner false al montarlos en el cardán: ±12°)
 
 // ---------- Stick del control ----------

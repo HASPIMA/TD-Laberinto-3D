@@ -5,7 +5,7 @@
 
 float tiltLimit = 12;
 float maxSpeed = 60;
-float acceleration = 200;  // arranca y frena de a poco en vez de saltar a la velocidad máxima
+float acceleration = 100;  // arranca y frena de a poco en vez de saltar a la velocidad máxima
 float servoCenter[2] = { 90, 90 };
 float target[2] = { 0, 0 };
 
