@@ -2,7 +2,7 @@
   Laberinto: recibe el joystick del control por MQTT y mueve los dos servos del cardán (ESP32-C3 SuperMini).
   Librerías: PubSubClient, ArduinoJson
 
-  El control (recibir_joystick.ino) publica cada 200 ms en
+  El control (joystick_controller) publica cada 200 ms en
     broker.emqx.io:1883   tema "esp32s3/joystick_01/data"   {"x":0-4095,"y":0-4095,"sw":0|1}
 
     joystick Y (adelante/atrás)  -> S1 (GPIO0) inclina el MARCO     -> la canica rueda adelante/atrás
@@ -44,7 +44,7 @@ void setup() {
   testModesBegin();
   goalBegin();
   networkBegin();
-  Serial.println("LISTO laberinto_mqtt");
+  Serial.println("LISTO maze_board");
   lastMoveMs = millis();
 }
 
