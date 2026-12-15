@@ -2,8 +2,7 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 
-const char* WIFI_SSID     = "Familia_Suarez_PLUS";
-const char* WIFI_PASSWORD = "Eris135@";
+#include "wifi_creds.h"  // WIFI_SSID y WIFI_PASSWORD: lo genera update_wifi.sh desde .env (no se sube al repositorio)
 
 const char* MQTT_BROKER = "broker.emqx.io";
 const int MQTT_PORT = 1883;

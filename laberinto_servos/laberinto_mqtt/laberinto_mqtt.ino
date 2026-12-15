@@ -16,13 +16,13 @@
 //   a200      aceleración en °/s² (más baja = arranques y frenadas más suaves)
 //   p         estado
 //
-// La clave del Wi-Fi va en wifi_clave.h (lo genera subir.sh desde .env; no se sube al repositorio).
+// La clave del Wi-Fi va en wifi_creds.h (lo genera update_wifi.sh desde .env; no se sube al repositorio).
 
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <lwip/dns.h>
-#include "wifi_clave.h"  // lo genera subir.sh desde .env (no se sube al repositorio)
+#include "wifi_creds.h"  // WIFI_SSID y WIFI_PASSWORD: lo genera update_wifi.sh desde .env (no se sube al repositorio)
 
 const char* MQTT_BROKER = "broker.emqx.io";  // EMQX: 10/10 conexiones; hivemq.com fallaba 4 de 10 (2026-12-06)
 const int MQTT_PORT = 1883;

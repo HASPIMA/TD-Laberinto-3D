@@ -47,14 +47,17 @@ Comandos por el monitor serial (115200) para ajustar sin volver a subir el firmw
 
 ## Subir el firmware
 
-La clave del Wi-Fi no va en el código. En cada carpeta de firmware (`laberinto_mqtt/` y `../recibir_joystick/`):
+La clave del Wi-Fi no va en el código. En cada carpeta de firmware (`laberinto_mqtt/` y `../recibir_joystick/`), `./update_wifi.sh`:
 
-1. `./poner_wifi.sh` pide la red y la clave (sin mostrarla) y las guarda en `.env`.
-2. `./subir.sh [puerto]` genera `wifi_clave.h` desde `.env`, compila y sube con `arduino-cli` (puerto por defecto `/dev/ttyACM0`).
+1. pide la red y la clave (la clave no se ve); Enter sin escribir nada mantiene lo que ya está en `.env`,
+2. guarda los dos valores en `.env`,
+3. genera `wifi_creds.h`, que el sketch incluye.
+
+Para solo regenerar `wifi_creds.h` desde el `.env` actual: `./update_wifi.sh` y Enter, Enter. Después se compila y sube el sketch como siempre (Arduino IDE o `arduino-cli`).
 
 | Firmware | Placa (`--fqbn`) | Librerías |
 |---|---|---|
 | `laberinto_mqtt/` | `esp32:esp32:esp32c3:CDCOnBoot=cdc` | PubSubClient, ArduinoJson |
 | `../recibir_joystick/` | `esp32:esp32:esp32s3:CDCOnBoot=cdc` | PubSubClient |
 
-Si `recibir_joystick/` no tiene su propio `.env`, usa el de `laberinto_mqtt/` (misma red). `.env` y `wifi_clave.h` no se suben al repositorio.
+`.env` y `wifi_creds.h` no se suben al repositorio.
