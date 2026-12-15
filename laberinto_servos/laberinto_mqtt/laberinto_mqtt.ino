@@ -13,7 +13,8 @@
 //   cal       tomar la posición actual del joystick como centro (con la palanca suelta)
 //   ix  iy    invertir el eje X / Y del joystick (si la canica va al revés)
 //   tx2 ty-3  ajustar el centro mecánico de S1 / S2
-//   l10       límite de inclinación (1-12°)        v120   velocidad en °/s
+//   l10       límite de inclinación (1-12°)        v60    velocidad máxima en °/s
+//   a200      aceleración en °/s² (más baja = arranques y frenadas más suaves)
 //   p         estado
 //
 // La clave del Wi-Fi va en secrets.h (no se sube al repositorio).
@@ -218,43 +219,61 @@ bool numero(const String& s, float& v) {
 }
 
 void estado() {
-  Serial.printf("META %d%s | WiFi %s (%d dBm) | MQTT %s | joy x=%d y=%d sw=%d (%s) | S1 %+.1f° S2 %+.1f° | lim ±%.0f° vel %.0f°/s | centro joy %d,%d inv %d%d\n",
-                digitalRead(PIN_META), gano ? " GANO" : "", WiFi.status() == WL_CONNECTED ? "ok" : (WiFi.status() == WL_NO_SSID_AVAIL ? "NO (no encuentra la red)" : WiFi.status() == WL_CONNECT_FAILED ? "NO (clave incorrecta?)" : "NO (conectando)"), WiFi.RSSI(), mqtt.connected() ? "ok" : "NO",
+  Serial.printf("META %d%s | WiFi %s (%d dBm) | MQTT %s | joy x=%d y=%d sw=%d (%s) | S1 %+.1f° S2 %+.1f° | lim ±%.0f° vel %.0f°/s acel %.0f°/s² | centro joy %d,%d inv %d%d\n",
+                digitalRead(PIN_META), gano ? " GANO" : "",
+                WiFi.status() == WL_CONNECTED ? "ok" : (WiFi.status() == WL_NO_SSID_AVAIL ? "NO (no encuentra la red)" : WiFi.status() == WL_CONNECT_FAILED ? "NO (clave incorrecta?)"
+                                                                                                                                                            : "NO (conectando)"),
+                WiFi.RSSI(), mqtt.connected() ? "ok" : "NO",
                 ultimoX, ultimoY, ultimoSw, millis() - ultimoDato < SIN_DATOS_MS ? "llegando" : "SIN DATOS",
-                destino[0], destino[1], limite, velocidad, joyCentro[0], joyCentro[1], invertir[0], invertir[1]);
+                destino[0], destino[1], limite, velocidad, aceleracion, joyCentro[0], joyCentro[1], invertir[0], invertir[1]);
 }
 
 void comandos() {
   if (!Serial.available()) return;
   String c = Serial.readStringUntil('\n');
-  c.trim(); c.toLowerCase();
+  c.trim();
+  c.toLowerCase();
   if (c.length() == 0) return;
-  float jx, jy; int jsw;
-  if (c[0] == 'j' && sscanf(c.c_str(), "j %f %f %d", &jx, &jy, &jsw) == 3) {   // joystick por USB (página web)
+  float jx, jy;
+  int jsw;
+  if (c[0] == 'j' && sscanf(c.c_str(), "j %f %f %d", &jx, &jy, &jsw) == 3)
+  { // joystick por USB (página web)
     desdeWeb = true;
-    webX = constrain(jx, -1.0f, 1.0f); webY = constrain(jy, -1.0f, 1.0f);
-    ultimoSw = jsw; ultimoDato = tSerial = millis(); nDatos++;
+    webX = constrain(jx, -1.0f, 1.0f);
+    webY = constrain(jy, -1.0f, 1.0f);
+    ultimoSw = jsw;
+    ultimoDato = tSerial = millis();
+    nDatos++;
     aplicarJoystick();
-    return;                                                     // sin respuesta: llegan 20 por segundo
+    return; // sin respuesta: llegan 20 por segundo
   }
   float v;
   if (c == "p") {
   } else if (c == "im") {
-    metaActivo = !metaActivo; meta = -1;
+    metaActivo = !metaActivo;
+    meta = -1;
   } else if (c == "r") {
     reiniciar();
   } else if (c == "cal") {
-    joyCentro[0] = ultimoX; joyCentro[1] = ultimoY;
+    joyCentro[0] = ultimoX;
+    joyCentro[1] = ultimoY;
     Serial.printf("Centro del joystick: x=%d y=%d\n", ultimoX, ultimoY);
   } else if (c == "ix" || c == "iy") {
-    int e = c[1] == 'x' ? 0 : 1; invertir[e] = !invertir[e];
+    int e = c[1] == 'x' ? 0 : 1;
+    invertir[e] = !invertir[e];
   } else if (c[0] == 't' && c.length() > 2 && (c[1] == 'x' || c[1] == 'y') && numero(c.substring(2), v)) {
     centro[c[1] == 'x' ? 0 : 1] = constrain(90 + v, 60, 120);
   } else if (c[0] == 'l' && numero(c.substring(1), v)) {
     limite = constrain(v, 1, 12);
   } else if (c[0] == 'v' && numero(c.substring(1), v)) {
     velocidad = constrain(v, 5, 300);
-  } else {
+  }
+  else if (c[0] == 'a' && numero(c.substring(1), v))
+  {
+    aceleracion = constrain(v, 20, 2000);
+  }
+  else
+  {
     Serial.printf("IGNORADO: '%s'\n", c.c_str());
     return;
   }
