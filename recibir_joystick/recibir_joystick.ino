@@ -5,13 +5,13 @@
 const char* WIFI_SSID     = "Familia_Suarez_PLUS";
 const char* WIFI_PASSWORD = "Eris135@";
 
-const char* MQTT_BROKER   = "broker.hivemq.com";
-const int   MQTT_PORT     = 1883;
-const char* MQTT_TOPIC    = "esp32c3/joystick_01/data";
+const char* MQTT_BROKER = "broker.emqx.io";
+const int MQTT_PORT = 1883;
+const char* MQTT_TOPIC = "esp32s3/joystick_01/data";
 
-const int PIN_VRX = 0; 
-const int PIN_VRY = 1; 
-const int PIN_SW  = 2; 
+const int PIN_VRX = 2;
+const int PIN_VRY = 4;
+const int PIN_SW = 8;
 
 struct JoystickData {
   int x;
@@ -27,7 +27,7 @@ PubSubClient mqttClient(espClient);
 void ensureConnections() {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.print("Conectando a Wi-Fi");
-    
+
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     WiFi.setTxPower(WIFI_POWER_8_5dBm);
@@ -52,25 +52,25 @@ void ensureConnections() {
   }
 }
 
-void tareaJoystick(void *pvParameters) {
+void tareaJoystick(void* pvParameters) {
   pinMode(PIN_SW, INPUT_PULLUP);
-  analogReadResolution(12); // Rango de 0 a 4095
+  analogReadResolution(12);  // Rango de 0 a 4095
 
   JoystickData datos;
 
   for (;;) {
-    datos.x  = analogRead(PIN_VRX);
-    datos.y  = analogRead(PIN_VRY);
+    datos.x = analogRead(PIN_VRX);
+    datos.y = analogRead(PIN_VRY);
     datos.sw = digitalRead(PIN_SW);
 
     // Serial.printf("X: %d | Y: %d | SW: %d\n", datos.x, datos.y, datos.sw);
 
     xQueueOverwrite(joystickQueue, &datos);
-    vTaskDelay(pdMS_TO_TICKS(50)); 
+    vTaskDelay(pdMS_TO_TICKS(50));
   }
 }
 
-void tareaMQTT(void *pvParameters) {
+void tareaMQTT(void* pvParameters) {
   mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
 
   JoystickData datosAEnviar;
@@ -84,7 +84,7 @@ void tareaMQTT(void *pvParameters) {
 
     if ((xTaskGetTickCount() - ultimoEnvio) >= intervaloEnvio) {
       if (xQueuePeek(joystickQueue, &datosAEnviar, 0) == pdTRUE) {
-        snprintf(payload, sizeof(payload), "{\"x\":%d,\"y\":%d,\"sw\":%d}", 
+        snprintf(payload, sizeof(payload), "{\"x\":%d,\"y\":%d,\"sw\":%d}",
                  datosAEnviar.x, datosAEnviar.y, datosAEnviar.sw);
 
         if (mqttClient.publish(MQTT_TOPIC, payload)) {
@@ -108,7 +108,7 @@ void setup() {
 
   if (joystickQueue != NULL) {
     xTaskCreate(tareaJoystick, "JoystickTask", 4096, NULL, 2, NULL);
-    xTaskCreate(tareaMQTT,     "MQTTTask",     6144, NULL, 1, NULL);
+    xTaskCreate(tareaMQTT, "MQTTTask", 6144, NULL, 1, NULL);
   }
 }
 
