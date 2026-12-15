@@ -27,18 +27,30 @@
 
 QueueHandle_t joystickQueue = nullptr;  // un solo lugar: siempre la lectura más nueva
 
+static void halt(const char* message) {
+  Serial.println(message);
+  for (;;) delay(1000);
+}
+
+static void startTask(TaskFunction_t task, const char* name, uint32_t stack, UBaseType_t priority) {
+  if (xTaskCreate(task, name, stack, joystickQueue, priority, nullptr) != pdPASS) {
+    Serial.printf("No se pudo crear la tarea '%s'\n", name);
+    halt("Detenido.");
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   WiFi.mode(WIFI_STA);
 
   joystickQueue = xQueueCreate(1, sizeof(JoystickData));
+  if (!joystickQueue) halt("No se pudo crear la cola del stick. Detenido.");
 
-  if (joystickQueue != NULL) {
-    xTaskCreate(joystickTask, "JoystickTask", JOYSTICK_TASK_STACK, joystickQueue, JOYSTICK_TASK_PRIORITY, NULL);
-    xTaskCreate(mqttTask, "MQTTTask", MQTT_TASK_STACK, joystickQueue, MQTT_TASK_PRIORITY, NULL);
-  }
+  startTask(joystickTask, "JoystickTask", JOYSTICK_TASK_STACK, JOYSTICK_TASK_PRIORITY);
+  startTask(mqttTask, "MQTTTask", MQTT_TASK_STACK, MQTT_TASK_PRIORITY);
 }
 
 void loop() {
-  vTaskDelay(portMAX_DELAY);
+  // Todo el trabajo está en las tareas de FreeRTOS: se elimina la tarea del loop de Arduino.
+  vTaskDelete(NULL);
 }
