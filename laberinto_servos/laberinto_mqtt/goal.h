@@ -5,8 +5,8 @@
 // partida (LED encendido, servos al centro, {"estado":"meta"} por MQTT).
 // El botón del stick o "r" por serial empiezan otra.
 
-extern bool won;              // ya llegó a la meta
-extern int goalActiveLevel;   // valor del sensor cuando detecta la canica ("im" lo invierte)
+extern bool won;             // ya llegó a la meta
+extern int goalActiveLevel;  // valor del sensor cuando detecta la canica ("im" lo invierte)
 
 void goalBegin();
 

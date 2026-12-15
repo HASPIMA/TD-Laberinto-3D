@@ -6,14 +6,14 @@ constexpr const char* MQTT_BROKER = "broker.emqx.io";  // EMQX: 10/10 conexiones
 constexpr int MQTT_PORT = 1883;
 constexpr const char* MQTT_TOPIC = "esp32s3/joystick_01/data";          // stick del control (ADC 0-4095): se escucha
 constexpr const char* STATUS_TOPIC = "tecdigital/g7/laberinto/estado";  // aviso para el control
-constexpr uint32_t NO_DATA_MS = 1500;  // sin datos del stick por más de esto: al centro
+constexpr uint32_t NO_DATA_MS = 1500;                                   // sin datos del stick por más de esto: al centro
 
 // ---------- Servos ----------
 constexpr int PIN_S1 = 0;  // servo S1 (marco); en la PCB será GPIO5
 constexpr int PIN_S2 = 1;  // servo S2 (laberinto); en la PCB será GPIO6
 constexpr int SERVO_FREQ = 50, SERVO_RES = 14;
-constexpr float S1_LIMIT = 24;  // S1 (marco) nunca pasa de ±24° respecto a su centro, sea cual sea "tiltLimit"
-constexpr float S2_LIMIT = 30;  // S2 (laberinto) nunca pasa de ±30° respecto a su centro
+constexpr float S1_LIMIT = 24;       // S1 (marco) nunca pasa de ±24° respecto a su centro, sea cual sea "tiltLimit"
+constexpr float S2_LIMIT = 30;       // S2 (laberinto) nunca pasa de ±30° respecto a su centro
 constexpr bool LOOSE_SERVOS = true;  // servos sin atornillar: recorrido ±85° (poner false al montarlos en el cardán: ±12°)
 
 // ---------- Stick del control ----------
@@ -22,9 +22,9 @@ constexpr int DEAD_ZONE = 150;  // cuentas del ADC alrededor del centro que no m
 constexpr bool IGNORE_STICK_BUTTON = true;
 
 // ---------- Meta ----------
-constexpr bool USE_GOAL = true;        // sensor de meta activo: al detectar la canica publica {"estado":"meta"}
-constexpr int PIN_GOAL = 21;           // sensor de la meta (S del módulo); en la PCB será GPIO10
-constexpr int PIN_LED = 8;             // LED azul de la SuperMini: se enciende con LOW
+constexpr bool USE_GOAL = true;         // sensor de meta activo: al detectar la canica publica {"estado":"meta"}
+constexpr int PIN_GOAL = 21;            // sensor de la meta (S del módulo); en la PCB será GPIO10
+constexpr int PIN_LED = 8;              // LED azul de la SuperMini: se enciende con LOW
 constexpr uint32_t GOAL_HOLD_MS = 150;  // la canica tiene que quedarse esto frente al sensor (evita falsos disparos)
 
 // ---------- Pruebas (test_modes.cpp) ----------

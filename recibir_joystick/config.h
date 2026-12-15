@@ -5,7 +5,7 @@
 constexpr const char* MQTT_BROKER = "broker.emqx.io";
 constexpr int MQTT_PORT = 1883;
 constexpr const char* MQTT_TOPIC = "esp32s3/joystick_01/data";  // lo escucha el laberinto
-constexpr uint32_t SEND_PERIOD_MS = 200;  // cada cuánto se publica el stick
+constexpr uint32_t SEND_PERIOD_MS = 200;                        // cada cuánto se publica el stick
 
 // ---------- Stick ----------
 constexpr int PIN_VRX = 2;
