@@ -1,7 +1,7 @@
 // Laberinto: recibe el joystick del control por MQTT y mueve los dos servos del cardán (ESP32-C3).
 //
-// El control (recibir_joystick.ino, del repo del grupo) publica cada 200 ms en
-//   broker.hivemq.com:1883   tema "esp32c3/joystick_01/data"   {"x":0-4095,"y":0-4095,"sw":0|1}
+// El control (recibir_joystick.ino) publica cada 200 ms en
+//   broker.emqx.io:1883   tema "esp32s3/joystick_01/data"   {"x":0-4095,"y":0-4095,"sw":0|1}
 //
 //   joystick Y (adelante/atrás)  -> S1 (GPIO0) inclina el MARCO     -> la canica rueda adelante/atrás
 //   joystick X (izq./der.)       -> S2 (GPIO1) inclina el LABERINTO -> la canica rueda a los lados
@@ -9,7 +9,6 @@
 //   sin datos por más de 1,5 s   -> vuelve solo al centro (si el control se apaga o se cae el Wi-Fi)
 //
 // Comandos por el monitor serial (115200):
-//   j 0.5 -1 1  joystick por cable (lo manda la página en modo USB): x, y de -1 a 1 y botón (0 = apretado)
 //   cal       tomar la posición actual del joystick como centro (con la palanca suelta)
 //   ix  iy    invertir el eje X / Y del joystick (si la canica va al revés)
 //   tx2 ty-3  ajustar el centro mecánico de S1 / S2
@@ -17,7 +16,7 @@
 //   a200      aceleración en °/s² (más baja = arranques y frenadas más suaves)
 //   p         estado
 //
-// La clave del Wi-Fi va en secrets.h (no se sube al repositorio).
+// La clave del Wi-Fi va en wifi_clave.h (lo genera subir.sh desde .env; no se sube al repositorio).
 
 #include <WiFi.h>
 #include <PubSubClient.h>
@@ -27,8 +26,7 @@
 
 const char* MQTT_BROKER = "broker.emqx.io";  // EMQX: 10/10 conexiones; hivemq.com fallaba 4 de 10 (2026-12-06)
 const int MQTT_PORT = 1883;
-const char* MQTT_TOPIC = "esp32s3/joystick_01/data";       // stick del control (ADC 0-4095): se escucha
-const char* TEMA_WEB = "tecdigital/g7/laberinto/control";  // página web del celular: x, y de -1 a 1 (también se escucha)
+const char* MQTT_TOPIC = "esp32s3/joystick_01/data";  // stick del control (ADC 0-4095): se escucha
 
 const int PIN_S1 = 0;  // servo S1 (marco); en la PCB será GPIO5
 const int PIN_S2 = 1;  // servo S2 (laberinto); en la PCB será GPIO6
@@ -69,14 +67,11 @@ int joyCentro[2] = { 1882, 1938 };  // centro del stick del control (ESP32-S3, a
 // El botón del stick marca presionado siempre (cable a revisar): mientras tanto se ignora, si no centraría todo el tiempo.
 const bool IGNORAR_BOTON_STICK = true;
 bool invertir[2] = { false, false };  // x, y
-bool desdeWeb = false;                // el último dato vino de la página (valores -1..1)
-float webX = 0, webY = 0;
 int ultimoX = 2048, ultimoY = 2048, ultimoSw = 1;
 int meta = -1;         // última lectura del sensor (para avisar solo cuando cambia)
 int metaActivo = LOW;  // valor del sensor cuando detecta la canica ("im" lo invierte)
 bool gano = false;     // ya llegó a la meta (se reinicia con el botón o "r")
 uint32_t tMetaCambio = 0;
-uint32_t tSerial = 0;  // último dato de joystick que llegó por el cable USB
 uint32_t ultimoDato = 0, nDatos = 0, tPrev = 0, tReconexion = 0, tInforme = 0;
 
 WiFiClient red;
@@ -129,12 +124,7 @@ void aplicarJoystick() {
     destino[0] = destino[1] = 0;
     if (gano) reiniciar();
     return;
-  }                // botón: centrar y nueva partida
-  if (desdeWeb) {  // la página ya manda -1..1
-    destino[0] = (invertir[1] ? -webY : webY) * limite;
-    destino[1] = (invertir[0] ? -webX : webX) * limite;
-    return;
-  }
+  }                                                    // botón: centrar y nueva partida
   destino[0] = aInclinacion(ultimoY, 1, limiteDe(0));  // Y del joystick -> S1 (marco)
   destino[1] = aInclinacion(ultimoX, 0, limiteDe(1));  // X del joystick -> S2 (laberinto)
 }
@@ -152,7 +142,7 @@ void reiniciar() {
 }
 
 // La canica tiene que quedarse 150 ms frente al sensor (evita falsos disparos por ruido o un rebote).
-const bool USAR_META = true;  // sensor de meta activo: al detectar la canica publica {"estado":"meta"} (la página muestra la victoria)
+const bool USAR_META = true;  // sensor de meta activo: al detectar la canica publica {"estado":"meta"}
 void revisarMeta() {
   int m = digitalRead(PIN_META);
   if (m != meta) {
@@ -167,11 +157,6 @@ void revisarMeta() {
     Serial.println(">>> ¡GANASTE! (botón del joystick o \"r\" para jugar otra vez)");
     publicarEstado("meta");
   }
-  static uint32_t tRepetir = 0;  // mientras siga ganado, se repite cada 5 s
-  if (gano && millis() - tRepetir > 5000) {
-    tRepetir = millis();
-    publicarEstado("meta");
-  }  // (para celulares que se conectan tarde)
 }
 
 // ---------- MQTT ----------
@@ -183,25 +168,17 @@ void alRecibir(char* tema, byte* datos, unsigned int largo) {
     return;  // mensaje malformado: ignorar
   if (doc["x"].isNull() || doc["y"].isNull())
     return;  // enteros o decimales: los dos sirven
-  desdeWeb = strcmp(tema, TEMA_WEB) == 0;
-  if (desdeWeb) {
-    webX = constrain(doc["x"].as<float>(), -1.0f, 1.0f);
-    webY = constrain(doc["y"].as<float>(), -1.0f, 1.0f);
-  } else {
-    ultimoX = doc["x"];
-    ultimoY = doc["y"];
-  }
-  ultimoSw = doc["sw"] | 1;
-  if (!desdeWeb && IGNORAR_BOTON_STICK) ultimoSw = 1;
+  ultimoX = doc["x"];
+  ultimoY = doc["y"];
+  ultimoSw = IGNORAR_BOTON_STICK ? 1 : (doc["sw"] | 1);
   ultimoDato = millis();
   nDatos++;
   aplicarJoystick();
-  Serial.printf("[%5lu.%03lu] rx %s x=%.2f y=%.2f sw=%d -> S1 %+.1f S2 %+.1f\n",
+  Serial.printf("[%5lu.%03lu] rx x=%d y=%d sw=%d -> S1 %+.1f S2 %+.1f\n",
                 millis() / 1000,
                 millis() % 1000,
-                tema,
-                desdeWeb ? webX : (float)ultimoX,
-                desdeWeb ? webY : (float)ultimoY,
+                ultimoX,
+                ultimoY,
                 ultimoSw,
                 destino[0],
                 destino[1]);
@@ -226,8 +203,7 @@ void conectar() {
   Serial.printf("MQTT: conectando a %s... ", MQTT_BROKER);
   if (mqtt.connect(id.c_str())) {
     mqtt.subscribe(MQTT_TOPIC);  // stick del control (x, y crudos 0-4095)
-    mqtt.subscribe(TEMA_WEB);    // página web del celular (x, y de -1 a 1; solo publica mientras se toca)
-    Serial.printf("conectado, escuchando %s y %s\n", MQTT_TOPIC, TEMA_WEB);
+    Serial.printf("conectado, escuchando %s\n", MQTT_TOPIC);
   } else {
     Serial.printf("falló (rc=%d)\n", mqtt.state());
   }
@@ -260,18 +236,6 @@ void comandos() {
   c.trim();
   c.toLowerCase();
   if (c.length() == 0) return;
-  float jx, jy;
-  int jsw;
-  if (c[0] == 'j' && sscanf(c.c_str(), "j %f %f %d", &jx, &jy, &jsw) == 3) {  // joystick por USB (página web)
-    desdeWeb = true;
-    webX = constrain(jx, -1.0f, 1.0f);
-    webY = constrain(jy, -1.0f, 1.0f);
-    ultimoSw = jsw;
-    ultimoDato = tSerial = millis();
-    nDatos++;
-    aplicarJoystick();
-    return;  // sin respuesta: llegan 20 por segundo
-  }
   float v;
   if (c == "p") {
   } else if (c == "im") {
@@ -360,7 +324,7 @@ void setup() {
   tPrev = millis();
 }
 
-// Joystick local: ADC -> -1..1 con zona muerta del 8 %, y se usa igual que los datos de la página.
+// Joystick local: ADC -> -1..1 con zona muerta del 8 %, escalado al tope de cada servo.
 float normalizar(int raw, int c) {
   c = constrain(c, 1000, 3100);  // evita dividir por cero
   float f = raw >= c ? (float)(raw - c) / (4095 - c) : (float)(raw - c) / c;
@@ -375,17 +339,17 @@ void leerJoyLocal() {
   }
   ultimoX = rx / 4;
   ultimoY = ry / 4;
-  webX = normalizar(ultimoX, joyLocalCentro[0]);
-  webY = normalizar(ultimoY, joyLocalCentro[1]);
-  desdeWeb = true;
+  float nx = normalizar(ultimoX, joyLocalCentro[0]);
+  float ny = normalizar(ultimoY, joyLocalCentro[1]);
+  destino[0] = (invertir[1] ? -ny : ny) * limiteDe(0);  // Y -> S1 (marco)
+  destino[1] = (invertir[0] ? -nx : nx) * limiteDe(1);  // X -> S2 (laberinto)
   ultimoSw = 1;
   ultimoDato = millis();
   nDatos++;
-  aplicarJoystick();
   static uint32_t tLog = 0;
   if (millis() - tLog >= 250) {
     tLog = millis();
-    Serial.printf("JOY  x=%4d y=%4d  ->  %+.2f %+.2f  ->  S1 %+5.1f°  S2 %+5.1f°\n", ultimoX, ultimoY, webX, webY, destino[0], destino[1]);
+    Serial.printf("JOY  x=%4d y=%4d  ->  %+.2f %+.2f  ->  S1 %+5.1f°  S2 %+5.1f°\n", ultimoX, ultimoY, nx, ny, destino[0], destino[1]);
   }
 }
 
@@ -436,8 +400,7 @@ void loop() {
     wifiAntes = wifiAhora;
   }
   if (USAR_META) revisarMeta();
-  if (millis() - tSerial > 3000)
-    conectar();  // mientras manden por USB no se intenta el broker (conectar puede trabar varios segundos)
+  conectar();
   mqtt.loop();
   comandos();
 
