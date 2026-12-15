@@ -5,9 +5,9 @@
 const char* WIFI_SSID     = "Familia_Suarez_PLUS";
 const char* WIFI_PASSWORD = "Eris135@";
 
-const char* MQTT_BROKER   = "broker.hivemq.com";
-const int   MQTT_PORT     = 1883;
-const char* MQTT_TOPIC    = "esp32c3/joystick_01/data";
+const char* MQTT_BROKER = "broker.emqx.io";
+const int MQTT_PORT = 1883;
+const char* MQTT_TOPIC = "esp32s3/joystick_01/data";
 
 const int PIN_VRX = 2;
 const int PIN_VRY = 4;

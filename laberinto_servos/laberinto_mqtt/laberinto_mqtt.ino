@@ -26,7 +26,7 @@
 
 const char* MQTT_BROKER = "broker.emqx.io";      // EMQX: 10/10 conexiones; hivemq.com fallaba 4 de 10 (2026-12-06)
 const int   MQTT_PORT   = 1883;
-const char* MQTT_TOPIC  = "esp32c3/joystick_01/data";          // stick del control (ADC 0-4095): se escucha
+const char *MQTT_TOPIC  = "esp32s3/joystick_01/data";      // stick del control (ADC 0-4095): se escuch
 const char* TEMA_WEB    = "tecdigital/g7/laberinto/control";   // página web del celular: x, y de -1 a 1 (también se escucha)
 
 const int PIN_S1 = 0;               // servo S1 (marco); en la PCB será GPIO5
