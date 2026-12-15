@@ -8,18 +8,18 @@
 set -e
 cd "$(dirname "$0")"
 
-valor() { [ -f .env ] && grep -m1 "^$1=" .env | cut -d= -f2- || true; }
-esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }   # escapar \ y " para C
+get_value() { [ -f .env ] && grep -m1 "^$1=" .env | cut -d= -f2- || true; }
+escape_c() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }   # escapar \ y " para C
 
-SSID_ACTUAL=$(valor WIFI_SSID)
-PASS_ACTUAL=$(valor WIFI_PASSWORD)
+CURRENT_SSID=$(get_value WIFI_SSID)
+CURRENT_PASS=$(get_value WIFI_PASSWORD)
 
-read -rp "Red Wi-Fi (2,4 GHz)${SSID_ACTUAL:+ [$SSID_ACTUAL]}: " SSID
-SSID=${SSID:-$SSID_ACTUAL}
+read -rp "Red Wi-Fi (2,4 GHz)${CURRENT_SSID:+ [$CURRENT_SSID]}: " SSID
+SSID=${SSID:-$CURRENT_SSID}
 [ -n "$SSID" ] || { echo "Falta el nombre de la red"; exit 1; }
 
-read -rsp "Clave del Wi-Fi${PASS_ACTUAL:+ [Enter = mantener la guardada]}: " PASS; echo
-PASS=${PASS:-$PASS_ACTUAL}
+read -rsp "Clave del Wi-Fi${CURRENT_PASS:+ [Enter = mantener la guardada]}: " PASS; echo
+PASS=${PASS:-$CURRENT_PASS}
 [ -n "$PASS" ] || { echo "Clave vacía: no se cambió nada"; exit 1; }
 
 umask 077
@@ -27,8 +27,8 @@ printf 'WIFI_SSID=%s\nWIFI_PASSWORD=%s\n' "$SSID" "$PASS" > .env
 cat > wifi_creds.h <<EOT
 // Generado por update_wifi.sh desde .env: NO subir al repositorio.
 #pragma once
-const char* WIFI_SSID     = "$(esc "$SSID")";
-const char* WIFI_PASSWORD = "$(esc "$PASS")";
+const char* WIFI_SSID     = "$(escape_c "$SSID")";
+const char* WIFI_PASSWORD = "$(escape_c "$PASS")";
 EOT
-unset PASS PASS_ACTUAL
+unset PASS CURRENT_PASS
 echo ".env y wifi_creds.h actualizados para la red '$SSID'"
