@@ -52,7 +52,8 @@ const int ZONA_MUERTA = 150;  // cuentas del ADC alrededor del centro que no mue
 const uint32_t SIN_DATOS_MS = 1500;
 
 float limite = 12;             // ° máximos de inclinación (el cardán choca más allá de 12)
-const float LIMITE_S1 = 24;    // S1 (marco) nunca pasa de ±25° respecto a su centro, sea cual sea "limite"
+const float LIMITE_S1 = 24;    // S1 (marco) nunca pasa de ±24° respecto a su centro, sea cual sea "limite"
+const float LIMITE_S2 = 30;    // S2 (laberinto) nunca pasa de ±30° respecto a su centro
 float velocidad = 60;          // °/s máximos
 float aceleracion = 200;       // °/s² : arranca y frena de a poco en vez de saltar a la velocidad máxima
 float vel[2] = { 0, 0 };       // velocidad actual de cada servo (°/s)
@@ -62,7 +63,7 @@ const int PINES[2] = { PIN_S1, PIN_S2 };
 
 // ° máximos de cada servo
 float limiteDe(int servo) {
-  return servo == 0 ? min(limite, LIMITE_S1) : limite;
+  return min(limite, servo == 0 ? LIMITE_S1 : LIMITE_S2);
 }
 int joyCentro[2] = { 1882, 1938 };  // centro del stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310. "cal" lo reajusta
 // El botón del stick marca presionado siempre (cable a revisar): mientras tanto se ignora, si no centraría todo el tiempo.
