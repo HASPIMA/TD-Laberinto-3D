@@ -10,11 +10,11 @@ extern int goalActiveLevel;  // valor del sensor cuando detecta la canica ("im" 
 
 void goalBegin();
 
-// Lee el sensor; llamar en cada vuelta del loop.
-void goalUpdate();
-
 // Vuelve a leer el sensor desde cero (después de invertir goalActiveLevel).
 void goalResetReading();
 
-// Nueva partida: apaga el LED y publica {"estado":"jugando"}.
+// Nueva partida: apaga el LED y publica {"estado":"jugando"}. Llamar con StateGuard.
 void newGame();
+
+// Tarea de FreeRTOS: lee el sensor cada POLL_PERIOD_MS.
+void goalTask(void* pvParameters);

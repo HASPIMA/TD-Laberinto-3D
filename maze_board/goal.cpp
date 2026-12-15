@@ -2,6 +2,7 @@
 #include "config.h"
 #include "servos.h"
 #include "network.h"
+#include "state.h"
 
 bool won = false;
 int goalActiveLevel = LOW;
@@ -26,7 +27,7 @@ void newGame() {
   publishStatus("jugando");
 }
 
-void goalUpdate() {
+static void goalUpdate() {
   int reading = digitalRead(PIN_GOAL);
   if (reading != goalReading) {
     goalReading = reading;
@@ -39,5 +40,15 @@ void goalUpdate() {
     servosCenter();
     Serial.println(">>> ¡GANASTE! (botón del joystick o \"r\" para jugar otra vez)");
     publishStatus("meta");
+  }
+}
+
+void goalTask(void* pvParameters) {
+  for (;;) {
+    {
+      StateGuard guard;
+      goalUpdate();
+    }
+    vTaskDelay(pdMS_TO_TICKS(POLL_PERIOD_MS));
   }
 }

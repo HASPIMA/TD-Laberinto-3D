@@ -2,6 +2,7 @@
 #include "config.h"
 #include "joystick.h"
 #include "servos.h"
+#include "state.h"
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -13,6 +14,13 @@ static WiFiClient wifiClient;
 static PubSubClient mqtt(wifiClient);
 static IPAddress brokerIp;  // última IP buena del broker (si el DNS falla al reconectar, se usa esta)
 static uint32_t lastReconnectMs = 0;
+static volatile bool connected = false;  // copia de mqtt.connected() para las otras tareas
+
+struct OutgoingMessage {
+  char topic[48];
+  char payload[64];
+};
+static QueueHandle_t outgoing = nullptr;
 
 static void onMessage(char* topic, byte* payload, unsigned int length) {
   if (LOCAL_JOYSTICK || TEST_SEQUENCE)
@@ -22,15 +30,25 @@ static void onMessage(char* topic, byte* payload, unsigned int length) {
     return;  // mensaje malformado: ignorar
   if (doc["x"].isNull() || doc["y"].isNull())
     return;  // enteros o decimales: los dos sirven
-  joystickReceive(doc["x"], doc["y"], doc["sw"] | 1);
+  int x, y, sw;
+  float s1, s2;
+  {
+    StateGuard guard;
+    joystickReceive(doc["x"], doc["y"], doc["sw"] | 1);
+    x = lastX;
+    y = lastY;
+    sw = lastSw;
+    s1 = target[0];
+    s2 = target[1];
+  }
   Serial.printf("[%5lu.%03lu] rx x=%d y=%d sw=%d -> S1 %+.1f S2 %+.1f\n",
                 millis() / 1000,
                 millis() % 1000,
-                lastX,
-                lastY,
-                lastSw,
-                target[0],
-                target[1]);
+                x,
+                y,
+                sw,
+                s1,
+                s2);
 }
 
 static void connectMqtt() {
@@ -58,7 +76,9 @@ static void connectMqtt() {
   }
 }
 
-void networkBegin() {
+bool networkBegin() {
+  outgoing = xQueueCreate(NETWORK_QUEUE_LEN, sizeof(OutgoingMessage));
+  if (!outgoing) return false;
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   WiFi.setTxPower(WIFI_POWER_13dBm);  // probado en esta placa: 8,5 y 11 no conectan; 13 va bien (junto al router: 120/120 pings)
@@ -68,29 +88,43 @@ void networkBegin() {
   mqtt.setSocketTimeout(2);
   mqtt.setCallback(onMessage);
   Serial.printf("Wi-Fi '%s'\n", WIFI_SSID);
+  return true;
 }
 
-void networkLoop() {
-  static bool wifiWasConnected = false;
-  bool wifiConnected = WiFi.status() == WL_CONNECTED;
-  if (wifiConnected != wifiWasConnected) {
-    Serial.println(wifiConnected ? "Wi-Fi conectado, IP " + WiFi.localIP().toString() : String("Wi-Fi desconectado"));
-    wifiWasConnected = wifiConnected;
+void networkTask(void* pvParameters) {
+  bool wifiWasConnected = false;
+  for (;;) {
+    bool wifiConnected = WiFi.status() == WL_CONNECTED;
+    if (wifiConnected != wifiWasConnected) {
+      Serial.println(wifiConnected ? "Wi-Fi conectado, IP " + WiFi.localIP().toString() : String("Wi-Fi desconectado"));
+      wifiWasConnected = wifiConnected;
+    }
+    connectMqtt();  // puede trabar esta tarea unos segundos; las demás siguen
+    mqtt.loop();
+    connected = mqtt.connected();
+    OutgoingMessage message;
+    while (xQueueReceive(outgoing, &message, 0) == pdTRUE)
+      if (connected) mqtt.publish(message.topic, message.payload);
+    vTaskDelay(pdMS_TO_TICKS(POLL_PERIOD_MS));
   }
-  connectMqtt();
-  mqtt.loop();
 }
 
 bool mqttConnected() {
-  return mqtt.connected();
+  return connected;
 }
 
 bool publish(const char* topic, const char* message) {
-  return mqtt.publish(topic, message);
+  if (!connected) return false;
+  OutgoingMessage m;
+  strlcpy(m.topic, topic, sizeof m.topic);
+  strlcpy(m.payload, message, sizeof m.payload);
+  return xQueueSend(outgoing, &m, 0) == pdTRUE;
 }
 
 void publishStatus(const char* status) {
-  if (mqtt.connected()) mqtt.publish(STATUS_TOPIC, (String("{\"estado\":\"") + status + "\"}").c_str());
+  char payload[64];
+  snprintf(payload, sizeof payload, "{\"estado\":\"%s\"}", status);
+  publish(STATUS_TOPIC, payload);
 }
 
 const char* wifiStatusText() {

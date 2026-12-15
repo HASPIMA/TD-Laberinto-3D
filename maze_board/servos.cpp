@@ -1,10 +1,12 @@
 #include "servos.h"
 #include "config.h"
+#include "joystick.h"
+#include "state.h"
 
 float tiltLimit = 12;
 float maxSpeed = 60;
-float acceleration = 200;           // arranca y frena de a poco en vez de saltar a la velocidad máxima
-float servoCenter[2] = { 94, 90 };  // S1 +4° para nivelar el marco
+float acceleration = 200;  // arranca y frena de a poco en vez de saltar a la velocidad máxima
+float servoCenter[2] = { 90, 90 };
 float target[2] = { 0, 0 };
 
 static float current[2] = { 0, 0 };
@@ -31,7 +33,8 @@ void servosCenter() {
   target[0] = target[1] = 0;
 }
 
-void servosUpdate(float dt) {
+// Avanza los dos servos hacia su destino; dt = segundos desde la última llamada.
+static void servosUpdate(float dt) {
   for (int i = 0; i < 2; i++) {
     if (isnan(target[i])) target[i] = 0;
     if (isnan(current[i]) || isnan(speed[i]))
@@ -51,5 +54,18 @@ void servosUpdate(float dt) {
       current[i] += step;
     }
     ledcWrite(SERVO_PINS[i], duty(servoCenter[i] + current[i]));
+  }
+}
+
+void servosTask(void* pvParameters) {
+  TickType_t lastWake = xTaskGetTickCount();
+  uint32_t lastMoveMs = millis();
+  for (;;) {
+    xTaskDelayUntil(&lastWake, pdMS_TO_TICKS(SERVO_PERIOD_MS));
+    uint32_t now = millis();
+    StateGuard guard;
+    if (joystickNoData()) servosCenter();  // sin control: al centro
+    servosUpdate((now - lastMoveMs) / 1000.0f);
+    lastMoveMs = now;
   }
 }

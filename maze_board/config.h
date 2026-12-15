@@ -38,6 +38,26 @@ constexpr bool PUBLISH_STICK = false;  // el stick va en la ESP del control (otr
 constexpr int JOY_X = 2, JOY_Y = 4;    // stick: X en GPIO2, Y en GPIO4 (el GPIO3 de esta placa lee 4095 fijo: dañado o mal soldado)
 constexpr int JOY_SW = 10;             // botón del stick (a GND al presionar)
 
-// ---------- Tiempos del loop ----------
+constexpr bool ANY_TEST_MODE = LOCAL_JOYSTICK || TEST_SEQUENCE || PUBLISH_STICK;
+
+// ---------- Tiempos ----------
 constexpr uint32_t SERVO_PERIOD_MS = 20;     // cada cuánto se mueven los servos (y se lee el stick local)
 constexpr uint32_t REPORT_PERIOD_MS = 2000;  // cada cuánto se imprime el estado
+constexpr uint32_t POLL_PERIOD_MS = 10;      // pausa de las tareas que revisan algo (red, meta, serial, pruebas)
+
+// ---------- FreeRTOS ----------
+// La ESP32-C3 tiene un solo núcleo: las tareas no se fijan a ninguno.
+// Los servos tienen la prioridad más alta para moverse parejo aunque la red se trabe.
+constexpr uint32_t SERVOS_TASK_STACK = 4096;
+constexpr UBaseType_t SERVOS_TASK_PRIORITY = 3;
+constexpr uint32_t GOAL_TASK_STACK = 4096;
+constexpr UBaseType_t GOAL_TASK_PRIORITY = 2;
+constexpr uint32_t TEST_MODES_TASK_STACK = 4096;
+constexpr UBaseType_t TEST_MODES_TASK_PRIORITY = 2;
+constexpr uint32_t NETWORK_TASK_STACK = 8192;  // Wi-Fi, DNS y JSON
+constexpr UBaseType_t NETWORK_TASK_PRIORITY = 1;
+constexpr UBaseType_t NETWORK_QUEUE_LEN = 8;  // mensajes por publicar
+constexpr uint32_t CONSOLE_TASK_STACK = 4096;
+constexpr UBaseType_t CONSOLE_TASK_PRIORITY = 1;
+constexpr uint32_t REPORT_TASK_STACK = 4096;
+constexpr UBaseType_t REPORT_TASK_PRIORITY = 1;

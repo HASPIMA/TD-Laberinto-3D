@@ -12,8 +12,11 @@
 //   r         nueva partida
 //   p         estado
 
-// Lee y ejecuta un comando si llegó uno. Llamar en cada vuelta del loop.
-void consoleLoop();
+// Tarea de FreeRTOS: lee y ejecuta los comandos que llegan por serial.
+void consoleTask(void* pvParameters);
 
-// Imprime una línea con el estado (meta, Wi-Fi, MQTT, stick, servos y ajustes).
+// Tarea de FreeRTOS: imprime el estado cada REPORT_PERIOD_MS.
+void reportTask(void* pvParameters);
+
+// Imprime una línea con el estado (meta, Wi-Fi, MQTT, stick, servos y ajustes). Llamar con StateGuard.
 void printStatus();

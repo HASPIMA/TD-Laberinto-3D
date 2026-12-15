@@ -4,6 +4,7 @@
 #include "joystick.h"
 #include "goal.h"
 #include "network.h"
+#include "state.h"
 #include <WiFi.h>
 
 // Número corto (hasta 6 caracteres) con signo y punto decimal opcionales.
@@ -25,12 +26,8 @@ void printStatus() {
                 target[0], target[1], tiltLimit, maxSpeed, acceleration, joyCenter[0], joyCenter[1], invertAxis[0], invertAxis[1]);
 }
 
-void consoleLoop() {
-  if (!Serial.available()) return;
-  String cmd = Serial.readStringUntil('\n');
-  cmd.trim();
-  cmd.toLowerCase();
-  if (cmd.length() == 0) return;
+// Ejecuta un comando (ya en minúsculas y sin espacios a los lados). Llamar con StateGuard.
+static void runCommand(const String& cmd) {
   float value;
   if (cmd == "p") {
   } else if (cmd == "im") {
@@ -59,4 +56,29 @@ void consoleLoop() {
   }
   joystickApply();
   printStatus();
+}
+
+void consoleTask(void* pvParameters) {
+  for (;;) {
+    if (Serial.available()) {
+      String cmd = Serial.readStringUntil('\n');
+      cmd.trim();
+      cmd.toLowerCase();
+      if (cmd.length() > 0) {
+        StateGuard guard;
+        runCommand(cmd);
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(POLL_PERIOD_MS));
+  }
+}
+
+void reportTask(void* pvParameters) {
+  TickType_t lastWake = xTaskGetTickCount();
+  for (;;) {
+    xTaskDelayUntil(&lastWake, pdMS_TO_TICKS(REPORT_PERIOD_MS));
+    StateGuard guard;
+    if (dataCount) Serial.printf("[%lu datos] ", dataCount);
+    printStatus();
+  }
 }

@@ -17,52 +17,66 @@
     LED interno          -> GPIO8 (se enciende con LOW)
 
   Archivos:
-    config.h     pines, tema MQTT, límites e interruptores de prueba
+    config.h     pines, tema MQTT, límites, interruptores de prueba y tareas
+    state        candado del estado compartido entre tareas
     servos       movimiento suave de S1 y S2 con sus topes
     joystick     lectura del stick -> inclinación de cada servo
     goal         sensor de la meta y partidas
     network      Wi-Fi y MQTT (la clave va en wifi_creds.h, lo genera update_wifi.sh desde .env)
     console      comandos por el monitor serial (115200), lista en console.h
     test_modes   modos de prueba: LOCAL_JOYSTICK, TEST_SEQUENCE, PUBLISH_STICK
+
+  Tareas de FreeRTOS (un solo núcleo; prioridad entre paréntesis):
+    servos      (3) cada 20 ms mueve los servos hacia su destino; al centro si no hay datos
+    goal        (2) lee el sensor de la meta
+    test_modes  (2) solo si hay una prueba activa
+    network     (1) mantiene Wi-Fi y MQTT, recibe el stick y publica la cola de salida
+    console     (1) lee los comandos del serial
+    report      (1) imprime el estado cada 2 s
+    El estado compartido se protege con StateGuard (state.h); solo network usa el cliente MQTT.
 */
 
 #include <Arduino.h>
 #include "config.h"
+#include "state.h"
 #include "servos.h"
-#include "joystick.h"
 #include "goal.h"
 #include "network.h"
 #include "console.h"
 #include "test_modes.h"
 
-static uint32_t lastMoveMs = 0, lastReportMs = 0;
+static void halt(const char* message) {
+  Serial.println(message);
+  for (;;) delay(1000);
+}
+
+static void startTask(TaskFunction_t task, const char* name, uint32_t stack, UBaseType_t priority) {
+  if (xTaskCreate(task, name, stack, nullptr, priority, nullptr) != pdPASS) {
+    Serial.printf("No se pudo crear la tarea '%s'\n", name);
+    halt("Detenido.");
+  }
+}
 
 void setup() {
   Serial.begin(115200);
   delay(500);
+
+  if (!stateBegin()) halt("No se pudo crear el candado del estado. Detenido.");
   servosBegin();
   testModesBegin();
   goalBegin();
-  networkBegin();
+  if (!networkBegin()) halt("No se pudo crear la cola de MQTT. Detenido.");
+
+  startTask(servosTask, "servos", SERVOS_TASK_STACK, SERVOS_TASK_PRIORITY);
+  if (USE_GOAL) startTask(goalTask, "goal", GOAL_TASK_STACK, GOAL_TASK_PRIORITY);
+  if (ANY_TEST_MODE) startTask(testModesTask, "test_modes", TEST_MODES_TASK_STACK, TEST_MODES_TASK_PRIORITY);
+  startTask(networkTask, "network", NETWORK_TASK_STACK, NETWORK_TASK_PRIORITY);
+  startTask(consoleTask, "console", CONSOLE_TASK_STACK, CONSOLE_TASK_PRIORITY);
+  startTask(reportTask, "report", REPORT_TASK_STACK, REPORT_TASK_PRIORITY);
   Serial.println("LISTO maze_board");
-  lastMoveMs = millis();
 }
 
 void loop() {
-  if (USE_GOAL) goalUpdate();
-  networkLoop();
-  consoleLoop();
-  testModesLoop();
-
-  uint32_t now = millis();
-  if (joystickNoData()) servosCenter();  // sin control: al centro
-  if (now - lastMoveMs >= SERVO_PERIOD_MS) {
-    servosUpdate((now - lastMoveMs) / 1000.0);
-    lastMoveMs = now;
-  }
-  if (now - lastReportMs >= REPORT_PERIOD_MS) {
-    lastReportMs = now;
-    if (dataCount) Serial.printf("[%lu datos] ", dataCount);
-    printStatus();
-  }
+  // Todo el trabajo está en las tareas de FreeRTOS: se elimina la tarea del loop de Arduino.
+  vTaskDelete(NULL);
 }

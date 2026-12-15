@@ -3,6 +3,7 @@
 #include "servos.h"
 #include "joystick.h"
 #include "network.h"
+#include "state.h"
 
 static int localJoyCenter[2] = { 2048, 2048 };  // se mide al encender
 static uint32_t publishedCount = 0, failedCount = 0;
@@ -120,12 +121,18 @@ static void publishStick() {
   if ((publishedCount + failedCount) % 10 == 1) Serial.printf("[%5lu.%03lu] TX %s  (publicados %lu, fallidos %lu)\n", millis() / 1000, millis() % 1000, message, publishedCount, failedCount);
 }
 
-void testModesLoop() {
-  static uint32_t lastReadMs = 0;
-  if (LOCAL_JOYSTICK && millis() - lastReadMs >= SERVO_PERIOD_MS) {
-    lastReadMs = millis();
-    readLocalJoystick();
+void testModesTask(void* pvParameters) {
+  uint32_t lastReadMs = 0;
+  for (;;) {
+    {
+      StateGuard guard;
+      if (LOCAL_JOYSTICK && millis() - lastReadMs >= SERVO_PERIOD_MS) {
+        lastReadMs = millis();
+        readLocalJoystick();
+      }
+      if (TEST_SEQUENCE) runSequence();
+      if (PUBLISH_STICK) publishStick();
+    }
+    vTaskDelay(pdMS_TO_TICKS(POLL_PERIOD_MS));
   }
-  if (TEST_SEQUENCE) runSequence();
-  if (PUBLISH_STICK) publishStick();
 }

@@ -11,6 +11,8 @@ extern int lastX, lastY, lastSw;  // última lectura (sw = 0: botón apretado)
 extern uint32_t lastDataMs;       // millis() del último dato
 extern uint32_t dataCount;        // datos recibidos desde que arrancó
 
+// Todo lo de este módulo es estado compartido: usarlo con StateGuard (state.h).
+
 // Guarda una lectura nueva y mueve los servos según ella.
 void joystickReceive(int x, int y, int sw);
 

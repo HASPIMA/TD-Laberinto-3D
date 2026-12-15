@@ -10,5 +10,5 @@
 // stick propio (no tocar la palanca al encender).
 void testModesBegin();
 
-// Ejecuta las pruebas activas. Llamar en cada vuelta del loop.
-void testModesLoop();
+// Tarea de FreeRTOS: ejecuta las pruebas activas. Crearla solo si ANY_TEST_MODE.
+void testModesTask(void* pvParameters);

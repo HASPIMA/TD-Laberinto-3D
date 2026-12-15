@@ -11,15 +11,17 @@ extern float maxSpeed;        // °/s máximos
 extern float acceleration;    // °/s²
 extern float servoCenter[2];  // centro mecánico de S1, S2 en grados absolutos ("tx"/"ty" lo reajustan)
 extern float target[2];       // hacia dónde va cada servo (° respecto a su centro)
+// Todo lo de arriba es estado compartido: leerlo o cambiarlo con StateGuard (state.h).
 
 // Configura el PWM y lleva los servos a su centro.
 void servosBegin();
-
-// Avanza los dos servos hacia su destino; dt = segundos desde la última llamada.
-void servosUpdate(float dt);
 
 // Pone el destino de los dos servos en el centro.
 void servosCenter();
 
 // ° máximos de un servo (0 = S1, 1 = S2): el menor entre "tiltLimit" y su tope.
 float limitFor(int servo);
+
+// Tarea de FreeRTOS: cada SERVO_PERIOD_MS avanza los servos hacia su destino
+// (y los lleva al centro si no llegan datos del stick).
+void servosTask(void* pvParameters);
