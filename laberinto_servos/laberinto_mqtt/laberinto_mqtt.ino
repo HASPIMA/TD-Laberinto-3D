@@ -52,7 +52,7 @@ const uint32_t SIN_DATOS_MS = 1500;
 
 float limite = 12;                  // ° máximos de inclinación (el cardán choca más allá de 12)
 float velocidad = 90;               // °/s
-float centro[2] = {90, 90};         // centro mecánico de S1, S2
+float centro[2] = { 94, 90 };  // centro mecánico de S1, S2 (S1 +4° para nivelar el marco; "tx" lo reajusta)
 float actual[2] = {0, 0}, destino[2] = {0, 0};
 const int PINES[2] = {PIN_S1, PIN_S2};
 int joyCentro[2] = {1882, 1938};    // centro del stick del control (ESP32-S3, a 3V3). El de la compañera a 5 V era 3260/3310. "cal" lo reajusta
