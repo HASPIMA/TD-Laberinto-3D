@@ -10,6 +10,7 @@ Placa del laberinto (ESP32-C3 SuperMini + 2 servos SG90 en cardán + sensor de m
 | Servo S2 (laberinto) | GPIO1 | GPIO6 |
 | Sensor de meta (S del módulo; 0 = detecta) | GPIO21 | GPIO10 |
 | LED interno (se enciende con LOW) | GPIO8 | GPIO8 |
+| Tira NeoPixel (DIN) | GPIO7 | GPIO7 |
 
 Escucha el tema `esp32s3/joystick_01/data` y publica en `tecdigital/g7/laberinto/estado` (ver el [README general](../README.md)).
 
@@ -73,4 +74,4 @@ Interruptores en `config.h`:
 
 ## Compilar
 
-Placa `esp32:esp32:esp32c3:CDCOnBoot=cdc`, librerías PubSubClient y ArduinoJson. Correr `./update_wifi.sh` antes de la primera compilación.
+Placa `esp32:esp32:esp32c3:CDCOnBoot=cdc`, librerías PubSubClient, ArduinoJson y Adafruit NeoPixel. Correr `./update_wifi.sh` antes de la primera compilación.
