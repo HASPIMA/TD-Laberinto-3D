@@ -27,6 +27,7 @@ constexpr int PIN_GOAL = 21;            // sensor de la meta (S del módulo); en
 constexpr int PIN_LED = 8;              // LED azul de la SuperMini: se enciende con LOW
 constexpr uint32_t GOAL_HOLD_MS = 150;  // la canica tiene que quedarse esto frente al sensor (evita falsos disparos)
 
+// ---------- Tira de LEDs (leds.cpp) ----------
 constexpr int PIN_LEDS = 7;                      // DIN de la tira NeoPixel (libre en protoboard y PCB)
 constexpr uint16_t LEDS_COUNT = 5;               // cantidad de LEDs de la tira
 constexpr uint8_t LEDS_BRIGHTNESS = 60;          // 0..255, bajo si se alimenta por USB
@@ -67,5 +68,7 @@ constexpr UBaseType_t NETWORK_TASK_PRIORITY = 1;
 constexpr UBaseType_t NETWORK_QUEUE_LEN = 8;  // mensajes por publicar
 constexpr uint32_t CONSOLE_TASK_STACK = 4096;
 constexpr UBaseType_t CONSOLE_TASK_PRIORITY = 1;
+constexpr uint32_t LEDS_TASK_STACK = 3072;
+constexpr UBaseType_t LEDS_TASK_PRIORITY = 1;
 constexpr uint32_t REPORT_TASK_STACK = 4096;
 constexpr UBaseType_t REPORT_TASK_PRIORITY = 1;
