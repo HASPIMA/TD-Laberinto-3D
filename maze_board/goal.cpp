@@ -20,6 +20,11 @@ void goalResetReading() {
   goalReading = -1;
 }
 
+bool goalDetected() {
+  StateGuard guard;
+  return goalReading == goalActiveLevel;
+}
+
 void newGame() {
   won = false;
   digitalWrite(PIN_LED, HIGH);

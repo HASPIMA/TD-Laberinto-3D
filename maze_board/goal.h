@@ -13,6 +13,9 @@ void goalBegin();
 // Vuelve a leer el sensor desde cero (después de invertir goalActiveLevel).
 void goalResetReading();
 
+// true mientras el sensor detecta la canica (lectura cruda, sin esperar GOAL_HOLD_MS).
+bool goalDetected();
+
 // Nueva partida: apaga el LED y publica {"estado":"jugando"}. Llamar con StateGuard.
 void newGame();
 
