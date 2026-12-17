@@ -1,4 +1,4 @@
-#include "network.h"
+#include "joystick_network.h"
 #include "config.h"
 #include "joystick.h"
 #include <WiFi.h>

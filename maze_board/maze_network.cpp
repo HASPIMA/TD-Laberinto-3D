@@ -1,4 +1,4 @@
-#include "network.h"
+#include "maze_network.h"
 #include "config.h"
 #include "joystick.h"
 #include "servos.h"
