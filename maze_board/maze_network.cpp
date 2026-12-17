@@ -23,8 +23,6 @@ struct OutgoingMessage {
 static QueueHandle_t outgoing = nullptr;
 
 static void onMessage(char* topic, byte* payload, unsigned int length) {
-  if (LOCAL_JOYSTICK || TEST_SEQUENCE)
-    return;  // pruebas locales: se ignora el broker
   JsonDocument doc;
   if (deserializeJson(doc, payload, length))
     return;  // mensaje malformado: ignorar

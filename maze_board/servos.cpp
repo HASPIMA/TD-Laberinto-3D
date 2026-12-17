@@ -3,8 +3,8 @@
 #include "joystick.h"
 #include "state.h"
 
-float tiltLimit = 12;
-float maxSpeed = 60;
+float tiltLimit = LOOSE_SERVOS ? 85 : 12;  // sueltos: recorrido amplio, recortado por los topes de S1 y S2
+float maxSpeed = LOOSE_SERVOS ? 300 : 60;
 float acceleration = 100;  // arranca y frena de a poco en vez de saltar a la velocidad máxima
 float servoCenter[2] = { 90, 90 };
 float target[2] = { 0, 0 };
@@ -39,7 +39,7 @@ static void servosUpdate(float dt) {
     if (isnan(target[i])) target[i] = 0;
     if (isnan(current[i]) || isnan(speed[i]))
       current[i] = speed[i] = 0;
-    target[i] = constrain(target[i], -limitFor(i), limitFor(i));  // también frena la secuencia de prueba (±85)
+    target[i] = constrain(target[i], -limitFor(i), limitFor(i));
     float error = target[i] - current[i];
     float desiredSpeed = min(maxSpeed, sqrtf(2 * acceleration * fabsf(error)));  // la que permite frenar justo en el destino
     if (error < 0)
