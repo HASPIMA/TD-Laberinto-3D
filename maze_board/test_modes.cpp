@@ -2,7 +2,7 @@
 #include "config.h"
 #include "servos.h"
 #include "joystick.h"
-#include "network.h"
+#include "maze_network.h"
 #include "state.h"
 
 static int localJoyCenter[2] = { 2048, 2048 };  // se mide al encender

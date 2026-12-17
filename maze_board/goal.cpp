@@ -1,7 +1,7 @@
 #include "goal.h"
 #include "config.h"
 #include "servos.h"
-#include "network.h"
+#include "maze_network.h"
 #include "state.h"
 
 bool won = false;

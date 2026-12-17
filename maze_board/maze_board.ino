@@ -44,7 +44,7 @@
 #include "state.h"
 #include "servos.h"
 #include "goal.h"
-#include "network.h"
+#include "maze_network.h"
 #include "console.h"
 #include "test_modes.h"
 #include "leds.h"

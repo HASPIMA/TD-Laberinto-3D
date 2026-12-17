@@ -3,7 +3,7 @@
 #include "servos.h"
 #include "joystick.h"
 #include "goal.h"
-#include "network.h"
+#include "maze_network.h"
 #include "state.h"
 #include <WiFi.h>
 
