@@ -28,9 +28,9 @@ constexpr int PIN_LED = 8;              // LED azul de la SuperMini: se enciende
 constexpr uint32_t GOAL_HOLD_MS = 150;  // la canica tiene que quedarse esto frente al sensor (evita falsos disparos)
 
 // ---------- Tira de LEDs (leds.cpp) ----------
-constexpr int PIN_LEDS = 7;                      // DIN de la tira NeoPixel (libre en protoboard y PCB)
-constexpr uint16_t LEDS_COUNT = 5;               // cantidad de LEDs de la tira
-constexpr uint8_t LEDS_BRIGHTNESS = 60;          // 0..255, bajo si se alimenta por USB
+constexpr int PIN_LEDS = 2;                      // DIN de la tira NeoPixel (libre en protoboard y PCB)
+constexpr uint16_t LEDS_COUNT = 48;              // cantidad de LEDs de la tira
+constexpr uint8_t LEDS_BRIGHTNESS = 30;          // 0..255, bajo si se alimenta por USB
 constexpr uint32_t LEDS_IDLE_CYCLE_MS = 12000;   // reposo: una vuelta completa de color
 constexpr uint32_t LEDS_RAINBOW_MS = 1500;       // arcoíris: sigue esto después de que el sensor deja de detectar
 constexpr uint32_t LEDS_RAINBOW_CYCLE_MS = 500;  // arcoíris: una vuelta sobre la tira

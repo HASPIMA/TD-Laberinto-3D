@@ -23,7 +23,7 @@
 #include <WiFi.h>
 #include "config.h"
 #include "joystick.h"
-#include "network.h"
+#include "joystick_network.h"
 
 QueueHandle_t joystickQueue = nullptr;  // un solo lugar: siempre la lectura más nueva
 
