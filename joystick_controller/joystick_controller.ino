@@ -11,8 +11,8 @@
   Archivos:
     config.h   pines, broker, tema, tiempos y tareas
     joystick   tarea que lee el stick
-    network    tarea de Wi-Fi y MQTT que publica la lectura
-               (la clave va en wifi_creds.h, lo genera update_wifi.sh desde .env)
+    joystick_network  tarea de Wi-Fi y MQTT que publica la lectura
+                      (la clave va en wifi_creds.h, lo genera update_wifi.sh desde .env)
 
   Tareas de FreeRTOS:
     joystick  - lee el stick cada 50 ms y deja la última lectura en la cola

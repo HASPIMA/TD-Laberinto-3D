@@ -29,7 +29,7 @@ Cada 200 ms, en `broker.emqx.io:1883`, tema `esp32s3/joystick_01/data`:
 | `joystick_controller.ino` | crea la cola y las dos tareas de FreeRTOS |
 | `config.h` | pines, broker, tema, tiempos y tamaño/prioridad de las tareas |
 | `joystick` | tarea que lee el stick cada 50 ms y deja la última lectura en una cola de un lugar |
-| `network` | tarea que mantiene el Wi-Fi y el broker y publica la lectura cada 200 ms |
+| `joystick_network` | tarea que mantiene el Wi-Fi y el broker y publica la lectura cada 200 ms |
 | `update_wifi.sh` | guarda la red en `.env` y genera `wifi_creds.h` |
 
 ## Compilar

@@ -28,7 +28,7 @@ constexpr int PIN_LED = 8;              // LED azul de la SuperMini: se enciende
 constexpr uint32_t GOAL_HOLD_MS = 150;  // la canica tiene que quedarse esto frente al sensor (evita falsos disparos)
 
 // ---------- Tira de LEDs (leds.cpp) ----------
-constexpr int PIN_LEDS = 2;                      // DIN de la tira NeoPixel (libre en protoboard y PCB)
+constexpr int PIN_LEDS = 2;                      // DIN de la tira NeoPixel (igual en protoboard y PCB)
 constexpr uint16_t LEDS_COUNT = 48;              // cantidad de LEDs de la tira
 constexpr uint8_t LEDS_BRIGHTNESS = 30;          // 0..255, bajo si se alimenta por USB
 constexpr uint32_t LEDS_IDLE_CYCLE_MS = 12000;   // reposo: una vuelta completa de color
@@ -36,23 +36,10 @@ constexpr uint32_t LEDS_RAINBOW_MS = 1500;       // arcoíris: sigue esto despu�
 constexpr uint32_t LEDS_RAINBOW_CYCLE_MS = 500;  // arcoíris: una vuelta sobre la tira
 constexpr uint32_t LEDS_UPDATE_MS = 20;
 
-// ---------- Pruebas (test_modes.cpp) ----------
-// PRUEBA con joystick conectado directo a la ESP (3V3, GND, VRx->GPIO2, VRy->GPIO4). Mientras esté en true se ignora el broker.
-constexpr bool LOCAL_JOYSTICK = false;
-// PRUEBA: secuencia automática de posiciones (ignora joystick y broker mientras esté en true)
-constexpr bool TEST_SEQUENCE = false;
-// Stick conectado a esta misma ESP que PUBLICA en el broker (como el control, x/y crudos 0-4095).
-// Los servos NO usan el stick directo: se mueven con lo que vuelve del broker (prueba de ida y vuelta).
-constexpr bool PUBLISH_STICK = false;  // el stick va en la ESP del control (otra placa)
-constexpr int JOY_X = 2, JOY_Y = 4;    // stick: X en GPIO2, Y en GPIO4 (el GPIO3 de esta placa lee 4095 fijo: dañado o mal soldado)
-constexpr int JOY_SW = 10;             // botón del stick (a GND al presionar)
-
-constexpr bool ANY_TEST_MODE = LOCAL_JOYSTICK || TEST_SEQUENCE || PUBLISH_STICK;
-
 // ---------- Tiempos ----------
-constexpr uint32_t SERVO_PERIOD_MS = 20;     // cada cuánto se mueven los servos (y se lee el stick local)
+constexpr uint32_t SERVO_PERIOD_MS = 20;     // cada cuánto se mueven los servos
 constexpr uint32_t REPORT_PERIOD_MS = 2000;  // cada cuánto se imprime el estado
-constexpr uint32_t POLL_PERIOD_MS = 10;      // pausa de las tareas que revisan algo (red, meta, serial, pruebas)
+constexpr uint32_t POLL_PERIOD_MS = 10;      // pausa de las tareas que revisan algo (red, meta, serial)
 
 // ---------- FreeRTOS ----------
 // La ESP32-C3 tiene un solo núcleo: las tareas no se fijan a ninguno.
@@ -61,8 +48,6 @@ constexpr uint32_t SERVOS_TASK_STACK = 4096;
 constexpr UBaseType_t SERVOS_TASK_PRIORITY = 3;
 constexpr uint32_t GOAL_TASK_STACK = 4096;
 constexpr UBaseType_t GOAL_TASK_PRIORITY = 2;
-constexpr uint32_t TEST_MODES_TASK_STACK = 4096;
-constexpr UBaseType_t TEST_MODES_TASK_PRIORITY = 2;
 constexpr uint32_t NETWORK_TASK_STACK = 8192;  // Wi-Fi, DNS y JSON
 constexpr UBaseType_t NETWORK_TASK_PRIORITY = 1;
 constexpr UBaseType_t NETWORK_QUEUE_LEN = 8;  // mensajes por publicar

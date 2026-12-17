@@ -10,7 +10,7 @@ Placa del laberinto (ESP32-C3 SuperMini + 2 servos SG90 en cardán + sensor de m
 | Servo S2 (laberinto) | GPIO1 | GPIO6 |
 | Sensor de meta (S del módulo; 0 = detecta) | GPIO21 | GPIO10 |
 | LED interno (se enciende con LOW) | GPIO8 | GPIO8 |
-| Tira NeoPixel (DIN) | GPIO7 | GPIO7 |
+| Tira NeoPixel de 48 LEDs (DIN) | GPIO2 | GPIO2 |
 
 Escucha el tema `esp32s3/joystick_01/data` y publica en `tecdigital/g7/laberinto/estado` (ver el [README general](../README.md)).
 
@@ -26,7 +26,7 @@ Escucha el tema `esp32s3/joystick_01/data` y publica en `tecdigital/g7/laberinto
 | Centro | 90° | 90° |
 | Tope de inclinación | ±24° (`S1_LIMIT`) → 70°–118° | ±30° (`S2_LIMIT`) → 60°–120° |
 
-- Cada servo usa el menor entre su tope y el límite general (`tiltLimit`: 12° montado en el cardán). Con el stick a fondo se llega justo al tope, y `servosUpdate()` recorta cualquier otro destino (también la `TEST_SEQUENCE` de prueba).
+- Cada servo usa el menor entre su tope y el límite general (`tiltLimit`: 12° montado en el cardán). Con el stick a fondo se llega justo al tope, y `servosUpdate()` recorta cualquier otro destino.
 - El movimiento es suave: velocidad máxima de 60°/s y aceleración de 200°/s², así que arranca y frena de a poco en vez de saltar entre los datos del stick (llegan cada 200 ms).
 
 Comandos por el monitor serial (115200) para ajustar sin volver a subir el firmware:
@@ -54,8 +54,8 @@ El firmware corre en tareas de FreeRTOS (la ESP32-C3 tiene un solo núcleo)
 | `servos` | PWM, movimiento suave y topes (`limitFor()`); al centro si no llegan datos | `servos` (3), cada 20 ms |
 | `joystick` | lectura del stick → inclinación de cada servo; el centro del stick está en `joyCenter` | — |
 | `goal` | sensor de la meta y partidas | `goal` (2) |
-| `test_modes` | modos de prueba | `test_modes` (2), solo si hay uno activo |
-| `network` | Wi-Fi y MQTT (reconecta cada 1 s). Es la única tarea que usa el cliente MQTT: las demás publican dejando el mensaje en su cola | `network` (1) |
+| `maze_network` | Wi-Fi y MQTT (reconecta cada 1 s). Es la única tarea que usa el cliente MQTT: las demás publican dejando el mensaje en su cola | `network` (1) |
+| `leds` | tira NeoPixel: colores que giran despacio en reposo, arcoíris rápido mientras el sensor detecta la canica (y 1,5 s después). Brillo 30/255 (`LEDS_BRIGHTNESS`) | `leds` (1), cada 20 ms |
 | `console` | comandos por serial (lista en `console.h`) e informe de estado | `console` (1), `report` (1) cada 2 s |
 | `update_wifi.sh` | guarda la red en `.env` y genera `wifi_creds.h` | — |
 
@@ -68,9 +68,6 @@ Interruptores en `config.h`:
 | `LOOSE_SERVOS` | `true` = servos sin atornillar: recorrido amplio para pruebas, recortado por los topes de S1 y S2; `false` = ±12° montado en el cardán |
 | `USE_GOAL` | activa el sensor de meta |
 | `IGNORE_STICK_BUTTON` | ignora el botón del stick (hoy marca presionado siempre) |
-| `LOCAL_JOYSTICK` | prueba: stick conectado directo a esta placa (GPIO2/GPIO4); ignora el broker |
-| `TEST_SEQUENCE` | prueba: recorre posiciones fijas cada 2 s; ignora stick y broker |
-| `PUBLISH_STICK` | prueba: esta placa publica su propio stick en el broker (ida y vuelta) |
 
 ## Compilar
 

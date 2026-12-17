@@ -15,23 +15,21 @@
     servo S2 (laberinto) -> GPIO1
     sensor de meta (S)   -> GPIO21 (0 = detecta)
     LED interno          -> GPIO8 (se enciende con LOW)
-    tira NeoPixel (DIN)  -> GPIO7
+    tira NeoPixel (DIN)  -> GPIO2 (48 LEDs)
 
   Archivos:
-    config.h     pines, tema MQTT, límites, interruptores de prueba y tareas
+    config.h     pines, tema MQTT, límites, interruptores y tareas
     state        candado del estado compartido entre tareas
     servos       movimiento suave de S1 y S2 con sus topes
     joystick     lectura del stick -> inclinación de cada servo
     goal         sensor de la meta y partidas
     leds         tira NeoPixel: colores en reposo, arcoíris cuando cae la canica
-    network      Wi-Fi y MQTT (la clave va en wifi_creds.h, lo genera update_wifi.sh desde .env)
+    maze_network Wi-Fi y MQTT (la clave va en wifi_creds.h, lo genera update_wifi.sh desde .env)
     console      comandos por el monitor serial (115200), lista en console.h
-    test_modes   modos de prueba: LOCAL_JOYSTICK, TEST_SEQUENCE, PUBLISH_STICK
 
   Tareas de FreeRTOS (un solo núcleo; prioridad entre paréntesis):
     servos      (3) cada 20 ms mueve los servos hacia su destino; al centro si no hay datos
     goal        (2) lee el sensor de la meta
-    test_modes  (2) solo si hay una prueba activa
     network     (1) mantiene Wi-Fi y MQTT, recibe el stick y publica la cola de salida
     console     (1) lee los comandos del serial
     leds        (1) cada 20 ms actualiza la tira de LEDs
@@ -46,7 +44,6 @@
 #include "goal.h"
 #include "maze_network.h"
 #include "console.h"
-#include "test_modes.h"
 #include "leds.h"
 
 static void halt(const char* message) {
@@ -67,14 +64,12 @@ void setup() {
 
   if (!stateBegin()) halt("No se pudo crear el candado del estado. Detenido.");
   servosBegin();
-  testModesBegin();
   goalBegin();
   ledsBegin();
   if (!networkBegin()) halt("No se pudo crear la cola de MQTT. Detenido.");
 
   startTask(servosTask, "servos", SERVOS_TASK_STACK, SERVOS_TASK_PRIORITY);
   if (USE_GOAL) startTask(goalTask, "goal", GOAL_TASK_STACK, GOAL_TASK_PRIORITY);
-  if (ANY_TEST_MODE) startTask(testModesTask, "test_modes", TEST_MODES_TASK_STACK, TEST_MODES_TASK_PRIORITY);
   startTask(networkTask, "network", NETWORK_TASK_STACK, NETWORK_TASK_PRIORITY);
   startTask(consoleTask, "console", CONSOLE_TASK_STACK, CONSOLE_TASK_PRIORITY);
   startTask(ledsTask, "leds", LEDS_TASK_STACK, LEDS_TASK_PRIORITY);
